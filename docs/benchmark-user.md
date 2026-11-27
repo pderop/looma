@@ -23,8 +23,7 @@ call a backend, then walk a chain of friends through its users, writing in each 
 
 ```
 1. the scheduler of -Dbench.scheduler, one carrier per CPU of --cpus-carriers
-2. one UserGroupActor per carrier, placed on it
-     without affinity (mpsc, mpsc-pinned, jdk, jdk-pinned), it can run on any carrier
+2. one UserGroupActor per carrier, placed on it (a label: it can run on any carrier)
 3. each group creates its users (--users-per-group), on the carrier it runs on
      group i owns users i, i + groups, i + 2 × groups, ...
      a user: a friend, a visit count, a score, the time of its last visit
@@ -41,20 +40,21 @@ call a backend, then walk a chain of friends through its users, writing in each 
 | `small` | 8000 | about 640 KiB |
 | `big` | 200000 | about 16 MiB |
 
-Where the data lives, 10 groups, 6 on CCD0 and 4 on CCD1 ([the layout](benchmark.md#the-layout)):
+Where the data lives, 10 groups. The 10 carriers run on 5 cores of CCD0 and 5 of CCD1
+([the layout](benchmark.md#the-layout)), and a group may run on any of them:
 
 ```
 small    one group about 640 KiB: fits in a 1 MiB L2
-         10 groups about 6.3 MiB: several L2s; the groups of a CCD (3.8 MiB at most) fit in its 32 MiB L3
+         10 groups about 6.3 MiB: several L2s; they fit in one 32 MiB L3
          -> a moved actor reads its data from the L3 (same CCD),
             or through the Infinity Fabric (other CCD)
 big      one group about 16 MiB: does not fit in an L2
-         the groups of a CCD (about 63 to 94 MiB) do not fit in its L3
+         10 groups about 157 MiB: more than both L3s
          -> every actor reads most of its data from memory, moved or not
 ```
 
 **The load:** `LoadGenerator` sends it, as described in [`benchmark.md`](benchmark.md#the-load).
-Here, each request asks for a random user. With `--hot-carrier`, the group that starts on carrier 0 gets more
+Here, each request asks for a random user. With `--hot-carrier`, the group placed on carrier 0 gets more
 of the requests ([a skewed load](benchmark.md#a-skewed-load)).
 
 **One request:**
@@ -73,8 +73,8 @@ of the requests ([a skewed load](benchmark.md#a-skewed-load)).
 6. actor              -> answers the client, which records the latency, from the planned send time
 ```
 
-At each message after an empty mailbox, the scheduler picks the carrier of the actor's thread: a
-new mailbox thread, or the one that waited ([the keep-alive](schedulers.md#the-keep-alive)):
+At each message after an empty mailbox, the scheduler picks the carrier of the actor's thread, the
+one that waited ([the keep-alive](schedulers.md#the-keep-alive)):
 
 ```
 same carrier   -> the users are still in that core's cache -> fast walk
@@ -101,7 +101,7 @@ What the script does:
 1. start the backend once, under taskset on the backend CPUs
 2. every run: taskset on the carrier CPUs
 3. for each case (small, then big), for each round (--rounds, 2):
-   a. measure, per scheduler:     a run at --depth, then one at depth 0 (r1, r2)
+   a. measure, per scheduler:     a run at --depth, then (first case only) one at depth 0 (r1, r2)
    round 1 only:
    b. c2c run, per scheduler:     perf c2c over the measure, minus 3 s at each end;
                                   live StackChunks counted during the warm-up and after the
@@ -128,7 +128,7 @@ estimate when it starts.
 scripts/bench-user.sh                                # this one
 scripts/bench-user.sh --users-per-group 8000         # the small case only
 scripts/bench-user.sh --no-depth0                    # at --depth only
-scripts/bench-user.sh --hot-carrier 50 --users-per-group 8000 # a skewed load, small only: the actors that start on carrier 0 get half the requests
+scripts/bench-user.sh --hot-carrier 50 --users-per-group 8000 # a skewed load, small only: the actors placed on carrier 0 get half the requests
 ```
 
 ## Why it is built this way

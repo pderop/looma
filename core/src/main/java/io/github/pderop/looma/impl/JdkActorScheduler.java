@@ -33,7 +33,7 @@ import io.github.pderop.looma.spi.ActorSchedulerProvider;
  * to vary, so {@link #carrierCount()} is {@code 1} and every index this
  * scheduler is asked for resolves to that one factory. Continuations resume on
  * whichever worker the JDK's default virtual-thread scheduler picks — that is
- * the baseline a carrier-affine {@link ActorScheduler} is measured against.
+ * the baseline the MPSC {@link ActorScheduler} is measured against.
  */
 final class JdkActorScheduler implements ActorScheduler {
 

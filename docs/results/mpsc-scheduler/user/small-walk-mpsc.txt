@@ -1,0 +1,562 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 131K of event 'cycles'
+# Event count (approx.): 505173415030
+#
+# Overhead        Period  Symbol                                                                                                                                                                                
+# ........  ............  ......................................................................................................................................................................................
+#
+    29.85%   150815864185  [.] long io.github.pderop.looma.examples.user.UserGroupActor.walk(java.lang.Integer)
+    20.72%   104679544344  [.] 0x0000000000000a09
+    14.29%   72210720571  [.] void io.github.pderop.looma.examples.utils.LoadGenerator.run(boolean, java.util.Random)
+     2.60%   13145695918  [.] os::javaTimeNanos()
+     2.14%   10786759848  [.] clock_gettime
+     1.70%    8608222312  [.] void java.lang.MpscCarrierThread.run()
+     1.42%    7172992421  [.] void java.lang.VirtualThread.runContinuation()
+     1.25%    6304462611  [.] 0x0000000000000a3f
+     1.10%    5581666721  [k] __raw_spin_lock_irqsave
+     1.07%    5414126070  [.] void java.lang.VirtualThread.run(java.lang.Runnable)
+     0.87%    4417998290  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelopes()
+     0.82%    4127584466  [.] 0x0000000000000a17
+     0.79%    4000209511  [.] void io.github.pderop.looma.impl.ActorCell.runMessage(io.github.pderop.looma.impl.Envelope)
+     0.79%    3975892258  [.] boolean java.lang.MpscCarrierThread.workBeforeBlocking()
+     0.64%    3254490961  [.] 0x00000000000009c2
+     0.60%    3027769390  [k] fput
+     0.58%    2949920248  [k] _raw_spin_lock_irq
+     0.58%    2949591899  [.] 0x00000000000009e3
+     0.55%    2788745160  [.] 0x0000000000000a57
+     0.54%    2723846483  [.] 0x0000000000000a0b
+     0.51%    2555122926  [.] int sun.nio.ch.EPoll.wait(int, long, int, int)
+     0.50%    2520299136  [.] 0x00000000000009b4
+     0.48%    2427972545  [.] 0x0000000000000a81
+     0.46%    2306695763  [.] 0x0000000000000a31
+     0.44%    2215913672  [.] 0x0000000000000a22
+     0.43%    2186856683  [k] skb_release_data
+     0.40%    2029692327  [.] 0x0000000000000a0f
+     0.37%    1879405166  [k] fdget
+     0.36%    1833592444  [.] void jdk.internal.vm.Continuation.run()
+     0.35%    1759059679  [k] finish_task_switch.isra.0
+     0.34%    1716962355  [k] __smp_call_single_queue
+     0.33%    1677685633  [k] ep_item_poll.isra.0
+     0.33%    1651087549  [.] 0x0000000000000a45
+     0.30%    1533907412  [k] entry_SYSCALL_64
+     0.30%    1514514993  [k] mutex_lock
+     0.26%    1289949025  [k] fdget_pos
+     0.25%    1279239873  [k] _raw_spin_lock
+     0.25%    1273839557  [k] _raw_spin_lock_bh
+     0.21%    1046062068  [k] __inet_lookup_established
+     0.20%    1030425392  [k] select_task_rq_fair
+     0.19%     980625219  [.] void java.lang.VirtualThread.submitRunContinuation(boolean)
+     0.19%     977987511  [.] void io.github.pderop.looma.impl.ActorRefImpl.tell(io.github.pderop.looma.Message, io.github.pderop.looma.ActorRef)
+     0.19%     936483270  [k] tcp_sendmsg_locked
+     0.18%     894532702  [k] do_epoll_ctl
+     0.17%     877646376  [.] clock_gettime@plt
+     0.17%     875409524  [k] tcp_rcv_established
+     0.17%     849181697  [.] void io.github.pderop.looma.examples.utils.ConnectionPool.give(java.io.Closeable)
+     0.16%     816480656  [k] select_idle_sibling
+     0.15%     772900351  [k] native_sched_clock
+     0.15%     766433975  [k] check_heap_object
+     0.15%     760281950  [k] sock_def_readable
+     0.15%     751432071  [k] dequeue_entity
+     0.15%     740345326  [k] __copy_skb_header
+     0.14%     730484753  [k] dst_release
+     0.14%     686571425  [k] call_function_single_prep_ipi
+     0.13%     671056610  [k] skb_attempt_defer_free
+     0.13%     660874559  [k] skb_defer_free_flush
+     0.13%     660387390  [.] void org.HdrHistogram.Recorder.recordValue(long)
+     0.13%     648897771  [k] sock_rfree
+     0.13%     648602919  [.] boolean jdk.internal.vm.Continuation.yield0(jdk.internal.vm.ContinuationScope, jdk.internal.vm.Continuation)
+     0.12%     625694818  [k] eventfd_poll
+     0.12%     586895315  [k] __schedule
+     0.12%     585277305  [k] native_write_msr
+     0.11%     548146679  [.] void java.lang.VirtualThread.afterYield()
+     0.11%     547635834  [k] tcp_poll
+     0.11%     542529545  [.] int sun.nio.ch.SocketDispatcher.write0(java.io.FileDescriptor, long, int)
+     0.11%     531588575  [k] ep_poll
+     0.10%     526779899  [.] java.lang.Object java.util.concurrent.ConcurrentHashMap.putVal(java.lang.Object, java.lang.Object, boolean)
+     0.10%     515306326  [k] dequeue_entities
+     0.10%     503824692  [.] 0x0000000000000a85
+     0.10%     499046944  [.] java.lang.Object java.util.concurrent.ConcurrentHashMap.replaceNode(java.lang.Object, java.lang.Object, java.lang.Object)
+     0.10%     483639458  [.] void java.util.concurrent.locks.LockSupport.unpark(java.lang.Thread)
+     0.10%     480146344  [k] ttwu_queue_wakelist
+     0.09%     478784995  [k] __skb_datagram_iter
+     0.09%     468903096  [k] sock_write_iter
+     0.09%     454209297  [k] update_curr
+     0.09%     449428747  [.] 0x0000000000000a8a
+     0.09%     437910132  [k] read_tsc
+     0.09%     431903419  [k] native_read_msr
+     0.08%     422913420  [k] skb_page_frag_refill
+     0.08%     413082987  [k] tcp_event_new_data_sent
+     0.08%     409032569  [k] tcp_clean_rtx_queue
+     0.08%     392547134  [k] psi_group_change
+     0.08%     391436073  [k] _copy_from_user
+     0.07%     377432598  [k] sock_put
+     0.07%     375937987  [k] switch_fpu_return
+     0.07%     371031200  [k] kmem_cache_alloc_node_noprof
+     0.07%     369314177  [.] 0x00000000000009b0
+     0.07%     368565119  [k] ip_send_check
+     0.07%     367690350  [k] __calc_delta.constprop.0
+     0.07%     365162818  [k] __dev_queue_xmit
+     0.07%     355413490  [.] int sun.nio.ch.SocketDispatcher.read0(java.io.FileDescriptor, long, int)
+     0.07%     354832570  [k] __update_load_avg_cfs_rq
+     0.07%     344525831  [k] cubictcp_acked
+     0.07%     338564944  [k] tcp_skb_entail
+     0.07%     336132138  [k] tcp_wfree
+     0.06%     293492800  [k] __rcu_read_lock
+     0.06%     293434329  [.] void jdk.internal.vm.Continuation.enter(jdk.internal.vm.Continuation, boolean)
+     0.06%     282255865  [k] kfree_skbmem
+     0.06%     281470548  [.] int sun.nio.ch.EventFD.set0(int)
+     0.05%     274771529  [k] cpuacct_charge
+     0.05%     273741839  [.] 0x0000000000000a75
+     0.05%     262569890  [k] __tcp_transmit_skb
+     0.05%     262424362  [k] mod_memcg_state
+     0.05%     260962716  [k] wake_affine
+     0.05%     255764213  [k] mutex_unlock
+     0.05%     255757420  [k] eventfd_write
+     0.05%     254342298  [k] vfs_write
+     0.05%     248074298  [k] __pi_memset
+     0.05%     245677217  [k] update_se
+     0.05%     238251879  [k] cubictcp_cwnd_event
+     0.05%     230388304  [k] __update_load_avg_se
+     0.05%     227901354  [k] arch_exit_to_user_mode_prepare.isra.0
+     0.04%     225466685  [k] ip_finish_output2
+     0.04%     222249850  [.] 0x0000000000000a26
+     0.04%     214504815  [k] entity_lag.isra.0
+     0.04%     202037277  [k] update_cfs_rq_load_avg
+     0.04%     202012654  [k] tcp_tso_segs
+     0.04%     200769174  [.] void io.github.pderop.looma.impl.ActorRuntime.workFinished()
+     0.04%     195057953  [k] update_load_avg
+     0.04%     192916621  [k] set_next_task_idle
+     0.04%     188645127  [k] sched_balance_newidle
+     0.04%     183844477  [k] aa_inet_msg_perm
+     0.04%     183402042  [k] do_syscall_64
+     0.04%     182317679  [.] 0x00000000000a03a0
+     0.04%     182273268  [k] __pick_next_task
+     0.04%     180724654  [.] 0x00000000000ac802
+     0.03%     169358032  [k] tcp_established_options
+     0.03%     159240946  [.] Java_sun_nio_ch_EPoll_wait
+     0.03%     157745487  [k] cubictcp_cong_avoid
+     0.03%     150412868  [k] put_prev_task_fair
+     0.03%     147591934  [k] default_send_IPI_single_phys
+     0.03%     144351246  [k] sock_read_iter
+     0.03%     143072548  [.] AccessInternal::PostRuntimeDispatch<G1BarrierSet::AccessBarrier<286822ul, G1BarrierSet>, (AccessInternal::BarrierType)1, 286822ul>::oop_access_barrier(oopDesc*, long, oopDesc*)
+     0.03%     143011451  [k] ep_send_events
+     0.03%     142209634  [k] __rcu_read_unlock
+     0.03%     139039689  [.] 0x0000000000000a7b
+     0.03%     139034176  [.] void java.util.concurrent.locks.LockSupport.unpark(java.lang.Thread)
+     0.03%     138400642  [k] put_prev_entity
+     0.03%     138163198  [k] skb_clone
+     0.03%     135851426  [k] tcp_mtu_probe
+     0.03%     134904844  [.] void java.lang.SearchGate.signal(java.lang.MpscCarrierThread)
+     0.03%     131069088  [k] tcp_current_mss
+     0.03%     126811210  [k] vruntime_eligible
+     0.02%     119700464  [k] native_queued_spin_lock_slowpath
+     0.02%     118165489  [k] propagate_entity_load_avg
+     0.02%     115309509  [k] dequeue_task_fair
+     0.02%     114774095  [k] record_times
+     0.02%     113132126  [.] int sun.nio.ch.EPoll.ctl(int, int, int, int)
+     0.02%     112722451  [.] 0x00000000000a039c
+     0.02%     112277204  [k] sock_poll
+     0.02%     110728054  [k] avg_vruntime
+     0.02%     109818245  [.] boolean java.lang.Integer.equals(java.lang.Object)
+     0.02%     108326563  [k] __alloc_skb
+     0.02%     107843206  [.] Continuation::prepare_thaw(JavaThread*, bool)
+     0.02%     106184322  [k] ep_poll_callback
+     0.02%     105682406  [k] tcp_recvmsg_locked
+     0.02%     105154916  [k] ipv4_mtu
+     0.02%     104285216  [.] 0x00000000000009ba
+     0.02%     100141435  [k] __const_udelay
+     0.02%      99944144  [.] 0x00000000000009b7
+     0.02%      99189667  [k] tcp_ack
+     0.02%      97215838  [k] x86_pmu_disable
+     0.02%      97134842  [k] entry_SYSCALL_64_safe_stack
+     0.02%      95598484  [.] 0x00000000000009d0
+     0.02%      92386068  [.] 0x00000000000009ec
+     0.02%      89979652  [k] tcp_update_pacing_rate
+     0.02%      88805677  [k] tcp_recvmsg
+     0.02%      86913028  [.] 0x0000000000000a00
+     0.02%      83593530  [k] __css_rstat_updated
+     0.02%      83282610  [k] perf_event_context_sched_out
+     0.02%      82651180  [k] tcp_queue_rcv
+     0.02%      82446278  [.] 0x00000000001b0b1d
+     0.02%      79497299  [k] __update_idle_core
+     0.02%      77722245  [k] entry_SYSCALL_64_after_hwframe
+     0.02%      76772801  [k] sk_forced_mem_schedule
+     0.02%      76678811  [.] oopDesc::address_field(int) const
+     0.02%      76501196  [k] update_deadline
+     0.02%      76494467  [.] 0x0000000000000a7c
+     0.02%      75793798  [k] ip_rcv_finish_core
+     0.01%      75629189  [k] _copy_to_iter
+     0.01%      74154231  [k] syscall_return_via_sysret
+     0.01%      73997326  [k] tcp_send_mss
+     0.01%      73786100  [k] ktime_get
+     0.01%      73194021  [k] psi_task_switch
+     0.01%      70559123  [k] apparmor_ip_postroute
+     0.01%      70529928  [k] vfs_read
+     0.01%      68387829  [k] net_rx_action
+     0.01%      65084762  [k] update_cfs_group
+     0.01%      64009592  [k] tcp_rate_gen
+     0.01%      62655868  [.] long* Thaw<Config<(oop_kind)0, G1BarrierSet> >::thaw_fast<false>(stackChunkOopDesc*)
+     0.01%      62534609  [k] tcp_write_xmit
+     0.01%      61426388  [k] inet_ehashfn
+     0.01%      61385617  [k] sched_clock_cpu
+     0.01%      61381878  [k] x64_sys_call
+     0.01%      61249856  [k] loopback_xmit
+     0.01%      60698818  [.] AccessInternal::PostRuntimeDispatch<G1BarrierSet::AccessBarrier<2383974ul, G1BarrierSet>, (AccessInternal::BarrierType)1, 2383974ul>::oop_access_barrier(oopDesc*, long, oopDesc*)
+     0.01%      59601669  [k] _copy_from_iter
+     0.01%      59048485  [.] 0x00000000001b0a13
+     0.01%      58285865  [k] select_task_rq
+     0.01%      57216145  [k] ksys_write
+     0.01%      55589154  [k] apparmor_socket_sendmsg
+     0.01%      55315824  [.] Java_sun_nio_ch_SocketDispatcher_write0
+     0.01%      54629625  [.] FreezeBase::freeze_fast_copy(stackChunkOopDesc*, int)
+     0.01%      52886042  [.] write
+     0.01%      51558846  [k] __ip_queue_xmit
+     0.01%      50744821  [k] tcp_v4_rcv
+     0.01%      49660783  [.] byte java.nio.HeapByteBuffer.get(int)
+     0.01%      49283801  [k] tcp_sendmsg
+     0.01%      48268032  [k] skb_clone_tx_timestamp
+     0.01%      46934889  [k] fpregs_assert_state_consistent
+     0.01%      46320646  [k] __wake_up_common
+     0.01%      46225690  [k] __virt_addr_valid
+     0.01%      44840801  [k] try_to_wake_up
+     0.01%      44181294  [.] long* thaw<Config<(oop_kind)0, G1BarrierSet> >(JavaThread*, int)
+     0.01%      43776159  [.] void java.lang.RunQueue.offer(java.lang.Object)
+     0.01%      42548558  [k] asm_sysvec_apic_timer_interrupt
+     0.01%      41275835  [k] ip_rcv_core
+     0.01%      41028007  [.] 0x00000000001b0ad9
+     0.01%      40772190  [.] 0x00000000000a03aa
+     0.01%      40693215  [.] epoll_wait
+     0.01%      40647661  [.] G1CollectedHeap::requires_barriers(stackChunkOopDesc*) const
+     0.01%      39237630  [k] security_socket_recvmsg
+     0.01%      39232528  [.] boolean java.lang.SearchGate.placeSearcher(java.lang.MpscCarrierThread, int, boolean)
+     0.01%      38798990  [k] ip_output
+     0.01%      38735095  [.] int sun.nio.ch.IOUtil.read(java.io.FileDescriptor, java.nio.ByteBuffer, long, sun.nio.ch.NativeDispatcher)
+     0.01%      38144264  [k] mem_cgroup_sk_charge
+     0.01%      38059450  [k] tcp_ack_update_rtt
+     0.01%      37680303  [k] pick_next_task_fair
+     0.01%      36883310  [.] AccessInternal::PostRuntimeDispatch<G1BarrierSet::AccessBarrier<286822ul, G1BarrierSet>, (AccessInternal::BarrierType)3, 286822ul>::oop_access_barrier(oopDesc*, long)
+     0.01%      36643636  [k] process_backlog
+     0.01%      36620073  [k] tcp_stream_alloc_skb
+     0.01%      35593070  [k] nf_hook_slow
+     0.01%      35541555  [k] try_charge_memcg
+     0.01%      35503989  [k] sched_clock
+     0.01%      35247759  [k] perf_ctx_disable
+     0.01%      34586211  [.] freeze_result freeze_internal<Config<(oop_kind)0, G1BarrierSet>, false>(JavaThread*, long*)
+     0.01%      34265394  [k] __perf_event_task_sched_out
+     0.01%      33642977  [.] 0x0000000000000a49
+     0.01%      33246146  [k] __x64_sys_epoll_wait
+     0.01%      31667644  [k] ipv4_dst_check
+     0.01%      31476161  [k] do_epoll_wait
+     0.01%      31189151  [k] release_sock
+     0.01%      29948989  [.] 0x00000000000a03f5
+     0.01%      29426728  [k] tcp_rcv_space_adjust
+     0.01%      28369229  [k] tcp_rearm_rto
+     0.01%      27585643  [k] __nr_to_section
+     0.01%      27255059  [k] ip_protocol_deliver_rcu
+     0.01%      26306073  [k] validate_xmit_skb
+     0.01%      26071814  [.] 0x00000000000009d9
+     0.01%      26023210  [k] schedule_hrtimeout_range
+     0.01%      25769628  [k] tcp_mstamp_refresh
+     0.01%      25374185  [k] sk_free
+     0.01%      25333476  [k] sock_recvmsg
+     0.00%      24962599  [k] ip_skb_dst_mtu
+     0.00%      24230409  [k] raw_v4_input
+     0.00%      23875303  [k] _raw_spin_unlock_irq
+     0.00%      23852928  [k] neigh_hh_output
+     0.00%      23218554  [k] tcp_bpf_rtt
+     0.00%      22640982  [k] kmem_cache_free
+     0.00%      22297965  [k] __ip_local_out
+     0.00%      22229452  [k] prepare_task_switch
+     0.00%      22202932  [k] __mod_timer
+     0.00%      21914073  [k] apparmor_file_permission
+     0.00%      21846729  [.] void java.lang.SearchGate.release(int)
+     0.00%      21663394  [k] _raw_spin_unlock_irqrestore
+     0.00%      21526543  [k] ip_local_out
+     0.00%      21031232  [k] security_socket_sendmsg
+     0.00%      20889687  [k] kmalloc_reserve
+     0.00%      20882111  [k] pick_task_fair
+     0.00%      20800587  [.] convertReturnVal
+     0.00%      20536375  [.] Java_sun_nio_ch_SocketDispatcher_read0
+     0.00%      20205195  [.] 0x00000000001b0acb
+     0.00%      19861082  [k] tcp_v4_fill_cb
+     0.00%      19731707  [k] tcp_schedule_loss_probe
+     0.00%      19624831  [k] pick_next_task
+     0.00%      19263059  [k] rcu_note_context_switch
+     0.00%      18934702  [.] FreezeBase::freeze_fast_existing_chunk()
+     0.00%      18768784  [k] skb_copy_datagram_iter
+     0.00%      18743877  [k] aa_file_perm
+     0.00%      18709459  [k] tcp_update_recv_tstamps
+     0.00%      18475059  [.] 0x00000000000a03f2
+     0.00%      18187767  [.] Freeze<Config<(oop_kind)0, G1BarrierSet> >::allocate_chunk(unsigned long, int)
+     0.00%      17797578  [k] handle_softirqs
+     0.00%      17747481  [k] pick_task_idle
+     0.00%      17469336  [k] ip_rcv
+     0.00%      17386669  [k] tcp_update_skb_after_send
+     0.00%      17345556  [k] migrate_disable_switch.isra.0
+     0.00%      16879550  [k] apparmor_ip_localout
+     0.00%      16871995  [.] FreezeBase::size_if_fast_freeze_available()
+     0.00%      16822527  [k] __check_object_size
+     0.00%      16616409  [k] hrtick_update
+     0.00%      16180714  [k] try_to_block_task.constprop.0.isra.0
+     0.00%      16126088  [.] int freeze<Config<(oop_kind)0, G1BarrierSet> >(JavaThread*, long*)
+     0.00%      16037573  [k] __msecs_to_jiffies
+     0.00%      15995719  [k] lock_timer_base
+     0.00%      15833707  [k] _raw_spin_unlock
+     0.00%      15827805  [k] __netif_receive_skb_core.constprop.0
+     0.00%      15764184  [k] ns_to_timespec64
+     0.00%      15669452  [k] ktime_get_seconds
+     0.00%      15554019  [k] sk_page_frag_refill
+     0.00%      15403311  [k] validate_xmit_xfrm
+     0.00%      15384188  [k] ktime_get_update_offsets_now
+     0.00%      15285531  [k] ktime_get_with_offset
+     0.00%      15274392  [k] is_vmalloc_addr
+     0.00%      14787967  [k] hrtimer_interrupt
+     0.00%      14719876  [k] scx_allow_ttwu_queue
+     0.00%      14657437  [k] ip_finish_output
+     0.00%      14504366  [k] validate_xmit_vlan
+     0.00%      14429742  [k] __tcp_cleanup_rbuf
+     0.00%      14421598  [k] __cgroup_account_cputime
+     0.00%      14400290  [k] ksys_read
+     0.00%      14076438  [.] boolean jdk.internal.value.ValueClass.isValueObjectCompatible(java.lang.Class)
+     0.00%      14064026  [k] ip_local_deliver_finish
+     0.00%      13977170  [.] byte[] java.lang.AbstractStringBuilder.ensureCapacityNewCoder(byte[], byte, int, int, byte)
+     0.00%      13973524  [.] 0x00000000000ac7f6
+     0.00%      13780094  [.] boolean jdk.internal.vm.Continuation.yield(jdk.internal.vm.ContinuationScope)
+     0.00%      13690426  [k] rw_verify_area
+     0.00%      13657792  [k] __usecs_to_jiffies
+     0.00%      13434632  [k] apparmor_socket_recvmsg
+     0.00%      13422115  [.] boolean java.lang.VirtualThread.appendCarrierInfo(java.lang.StringBuilder)
+     0.00%      13036636  [.] 0x00000000000009f3
+     0.00%      13008337  [k] xmit_one.constprop.0
+     0.00%      12967302  [k] tcp_delack_max
+     0.00%      12708064  [k] tcp_do_parse_auth_options
+     0.00%      12516505  [k] ep_deliver_event
+     0.00%      12462854  [k] hook_socket_sendmsg
+     0.00%      12334475  [k] skb_do_copy_data_nocache
+     0.00%      12292497  [.] 0x0000000000000a71
+     0.00%      12202676  [k] do_softirq.part.0
+     0.00%      11963187  [k] amd_pmu_check_overflow
+     0.00%      11769355  [.] 0x00000000000a035f
+     0.00%      11647469  [.] void jdk.internal.vm.StackableScope.popAll()
+     0.00%      11564268  [.] 0x00000000001b0af0
+     0.00%      10865189  [.] epoll_ctl
+     0.00%      10399119  [k] dl_server_update
+     0.00%       9957274  [k] bpf_skops_write_hdr_opt.isra.0
+     0.00%       9954648  [.] boolean java.lang.ref.Reference.refersToImpl(java.lang.Object)
+     0.00%       9911628  [.] int jdk.internal.vm.Continuation.doYield()
+     0.00%       9839973  [k] delay_halt
+     0.00%       9826234  [.] 0x00000000001b0b87
+     0.00%       9754015  [k] inet6_sendmsg
+     0.00%       9652200  [k] sk_reset_timer
+     0.00%       9491452  [k] skb_csum_hwoffload_help
+     0.00%       9462861  [.] StubRoutines cont_thaw_stub (stub gen)
+     0.00%       9270353  [k] delay_halt_mwaitx
+     0.00%       9184504  [k] rb_insert_color
+     0.00%       9181479  [k] tcp_rate_skb_delivered.part.0
+     0.00%       9011050  [k] __hrtimer_run_queues
+     0.00%       8966669  [.] 0x00000000001b0b3c
+     0.00%       8681445  [.] int java.lang.IdleSet.idleIndex(int)
+     0.00%       8556786  [k] napi_consume_skb
+     0.00%       8533754  [k] security_file_permission
+     0.00%       8465897  [k] check_stack_object
+     0.00%       8415832  [k] tcp_newly_delivered
+     0.00%       8363598  [k] arch_exit_to_user_mode_prepare.isra.0
+     0.00%       8124224  [k] netif_skb_features
+     0.00%       8114699  [.] boolean java.lang.String.equals(java.lang.Object)
+     0.00%       7921895  [k] task_tick_fair
+     0.00%       7897723  [.] java.lang.StringBuilder java.lang.StringBuilder.append(java.lang.String)
+     0.00%       7865517  [.] 0x0000000000000a2d
+     0.00%       7769779  [k] apparmor_socket_sock_rcv_skb
+     0.00%       7639543  [k] tick_nohz_handler
+     0.00%       7622298  [.] Java_sun_nio_ch_EventFD_set0
+     0.00%       7610067  [k] tcp_cleanup_rbuf
+     0.00%       7407896  [k] kick_ilb
+     0.00%       7356193  [k] __x64_sys_write
+     0.00%       7186212  [k] __sysvec_apic_timer_interrupt
+     0.00%       7185800  [k] _find_next_bit
+     0.00%       6995506  [.] 0x00000000000ac7eb
+     0.00%       6980766  [k] update_curr_dl_se
+     0.00%       6855826  [k] skb_push
+     0.00%       6796742  [k] raw_local_deliver
+     0.00%       6697395  [k] kfree
+     0.00%       6694966  [.] StubRoutines jshort_disjoint_arraycopy_stub (stub gen)
+     0.00%       6559618  [k] sync_regs
+     0.00%       6411829  [k] update_process_times
+     0.00%       6405299  [k] __netif_receive_skb_one_core
+     0.00%       6400538  [.] 0x00000000001b0b68
+     0.00%       6338708  [k] tcp_cwnd_validate
+     0.00%       6316764  [k] page_counter_try_charge
+     0.00%       6315086  [k] __sk_mem_reduce_allocated
+     0.00%       6309972  [k] tcp_wmem_schedule
+     0.00%       6232388  [k] idle_cpu
+     0.00%       6228933  [k] __sk_dst_check
+     0.00%       6227415  [.] 0x00000000000a0366
+     0.00%       6193562  [k] nohz_balance_exit_idle
+     0.00%       6171000  [k] __sched_balance_update_blocked_averages
+     0.00%       6078435  [.] 0x00000000001b0b14
+     0.00%       5862047  [.] write@plt
+     0.00%       5844559  [k] __x64_sys_epoll_ctl
+     0.00%       5833247  [k] schedule
+     0.00%       5829885  [k] dequeue_task
+     0.00%       5828436  [.] 0x00000000000a037e
+     0.00%       5743047  [k] __ip_finish_output
+     0.00%       5679127  [k] mod_timer
+     0.00%       5664618  [k] inet_steal_sock.constprop.0
+     0.00%       5654450  [k] update_rq_clock
+     0.00%       5628883  [k] __kfree_skb
+     0.00%       5625593  [.] ContinuationEntry::flush_stack_processing(JavaThread*) const
+     0.00%       5473636  [k] delay_halt.part.0
+     0.00%       5467796  [.] java.lang.StringBuilder java.lang.StringBuilder.append(long)
+     0.00%       5407690  [k] dev_hard_start_xmit
+     0.00%       5110746  [.] int java.util.concurrent.ThreadLocalRandom.getProbe()
+     0.00%       5108652  [k] tcp_small_queue_check.isra.0
+     0.00%       5081402  [.] G1ParScanThreadState::trim_queue_to_threshold(unsigned int)
+     0.00%       4964300  [k] raw_spin_rq_lock_nested.constprop.0
+     0.00%       4855330  [.] jvmti_yield_cleanup(JavaThread*, ContinuationWrapper&)
+     0.00%       4826220  [.] 0x00000000000a0348
+     0.00%       4822745  [.] 0x00000000000ac800
+     0.00%       4718161  [k] __cgroup_account_cputime_field
+     0.00%       4664623  [.] void java.lang.MpscCarrierThread.wake()
+     0.00%       4534248  [k] tcp_push
+     0.00%       4355852  [.] 0x00000000001b0ae8
+     0.00%       4347155  [k] tcp_v4_do_rcv
+     0.00%       4346637  [k] __wake_up_locked_key
+     0.00%       4346044  [k] __wake_up
+     0.00%       4345049  [k] bpf_lsm_file_permission
+     0.00%       4344796  [.] 0x00000000000009b1
+     0.00%       4344206  [.] int java.util.concurrent.ThreadLocalRandom.nextSecondarySeed()
+     0.00%       4344023  [.] __vdso_clock_gettime
+     0.00%       4314344  [k] __x64_sys_read
+     0.00%       4313937  [.] Java_sun_nio_ch_EPoll_ctl
+     0.00%       4298698  [.] 0x00000000000a0382
+     0.00%       4218075  [.] void java.lang.MpscCarrierThread.abortPark()
+     0.00%       4084385  [k] qdisc_pkt_len_segs_init
+     0.00%       4083689  [k] __wake_up_sync_key
+     0.00%       3926359  [k] hrtimer_forward
+     0.00%       3866259  [k] rcu_sched_clock_irq
+     0.00%       3862238  [k] tcp_send_delayed_ack
+     0.00%       3841791  [.] memset@plt
+     0.00%       3841259  [k] __zone_watermark_ok
+     0.00%       3784315  [k] lock_sock_nested
+     0.00%       3775643  [k] _find_next_and_bit
+     0.00%       3743205  [k] lapic_next_event
+     0.00%       3684855  [k] get_jiffies_update
+     0.00%       3673016  [k] __flush_smp_call_function_queue
+     0.00%       3656116  [k] sched_balance_domains
+     0.00%       3641893  [.] 0x00000000001b0b24
+     0.00%       3615926  [.] 0x00000000000a0358
+     0.00%       3606421  [k] task_h_load
+     0.00%       3589597  [.] pthread_mutex_unlock
+     0.00%       3586245  [.] AccessInternal::PostRuntimeDispatch<G1BarrierSet::AccessBarrier<598116ul, G1BarrierSet>, (AccessInternal::BarrierType)2, 598116ul>::oop_access_barrier(void*)
+     0.00%       3535416  [k] default_wake_function
+     0.00%       3483488  [.] 0x00000000001b0b34
+     0.00%       3459298  [k] ep_start_scan
+     0.00%       3455322  [k] inet6_recvmsg
+     0.00%       3451295  [k] calc_global_load_tick
+     0.00%       3438665  [.] 0x00000000000ac7f1
+     0.00%       3412329  [k] tcp_v4_send_check
+     0.00%       3377563  [.] void java.lang.VirtualThread.unpark(boolean)
+     0.00%       3313451  [k] __tcp_push_pending_frames
+     0.00%       3289129  [.] 0x00000000000ac7e5
+     0.00%       3266652  [k] tmigr_requires_handle_remote
+     0.00%       3196536  [k] tcp_chrono_stop
+     0.00%       3196113  [.] 0x00000000000ac7d4
+     0.00%       3185610  [k] bpf_lsm_socket_recvmsg
+     0.00%       3139784  [k] tcp_data_ready
+     0.00%       3133059  [k] tcp_ack_tstamp
+     0.00%       3125080  [k] enqueue_timer
+     0.00%       3119441  [k] nohz_balancer_kick
+     0.00%       3111727  [.] read@plt
+     0.00%       3110005  [.] 0x00000000001b0b5a
+     0.00%       3092412  [k] hystart_update
+     0.00%       3058606  [k] inet_send_prepare
+     0.00%       3042048  [k] wake_up_q
+     0.00%       3031902  [.] methodHandle::~methodHandle()
+     0.00%       3029495  [k] update_dl_rq_load_avg
+     0.00%       3021901  [k] tcp_xmit_recovery
+     0.00%       3021240  [.] 0x0000000000000a5f
+     0.00%       2992107  [k] psi_flags_change
+     0.00%       2959560  [.] int java.lang.RunQueue.offerSlowPath(long, long, long)
+     0.00%       2926121  [k] sk_filter_trim_cap
+     0.00%       2904540  [.] G1CollectedHeap::allocate_new_tlab(unsigned long, unsigned long, unsigned long*)
+     0.00%       2900148  [.] boolean java.lang.String.isEmpty()
+     0.00%       2897610  [k] bpf_lsm_socket_sock_rcv_skb
+     0.00%       2895831  [.] 0x00000000000a0340
+     0.00%       2893829  [.] MemAllocator::allocate() const
+     0.00%       2853741  [.] G1CollectedHeap::unsafe_max_tlab_alloc() const
+     0.00%       2841224  [.] OptoRuntime::new_instance_C(Klass*, JavaThread*)
+     0.00%       2814938  [k] entry_SYSRETQ_unsafe_stack
+     0.00%       2798954  [.] epoll_wait@plt
+     0.00%       2783012  [k] rb_erase
+     0.00%       2772063  [k] _find_first_bit
+     0.00%       2762119  [.] JvmtiSampledObjectAllocEventCollector::~JvmtiSampledObjectAllocEventCollector()
+     0.00%       2745969  [.] 0x00000000001b0b77
+     0.00%       2700837  [.] MemAllocator::mem_allocate_inside_tlab_fast() const
+     0.00%       2688110  [.] 0x00000000001b0a00
+     0.00%       2678621  [k] mem_cgroup_sk_uncharge
+     0.00%       2659797  [.] 0x00000000000a036b
+     0.00%       2608522  [k] ep_autoremove_wake_function
+     0.00%       2606715  [.] 0x00000000001b0b6f
+     0.00%       2584937  [k] prandom_u32_state
+     0.00%       2498435  [.] MutatorAllocRegion::allocate_new_region(unsigned long)
+     0.00%       2465667  [.] fdval
+     0.00%       2435791  [k] __raise_softirq_irqoff
+     0.00%       2432910  [.] 0x00000000001b0ae0
+     0.00%       2397408  [.] void io.github.pderop.looma.examples.utils.CarrierTracker.parking()
+     0.00%       2211805  [.] G1NMethodClosure::HeapRegionGatheringOopClosure::do_oop(oopDesc**)
+     0.00%       2048061  [.] G1ParScanThreadState::copy_to_survivor_space(G1HeapRegionAttr, oopDesc*, markWord)
+     0.00%       1342929  [.] nmethod::fix_oop_relocations(bool)
+     0.00%       1182810  [.] PhiNode::unique_input(PhaseValues*, bool)
+     0.00%       1174426  [.] ciKlass::java_mirror()
+     0.00%       1154962  [.] void G1ScanEvacuatedObjClosure::do_oop_work<narrowOop>(narrowOop*)
+     0.00%       1127273  [.] Assembler::prefix(Address, bool) [clone .constprop.0]
+     0.00%       1091637  [.] G1SurvRateGroup::finalize_predictions(G1Predictions const&)
+     0.00%       1085633  [.] G1ParCopyClosure<(G1Barrier)0, false>::do_oop(oopDesc**)
+     0.00%       1050613  [.] CodeBuffer::verify_section_allocation()
+     0.00%       1045448  [.] GenerateOopMap::init_basic_blocks()
+     0.00%       1026825  [.] 0x00000000001b0c14
+     0.00%         30477  [.] pthread_cond_timedwait
+     0.00%         29312  [.] 0x00000000000a0317
+     0.00%         24963  [.] void WeakProcessor::Task::work<G1STWIsAliveClosure, G1KeepAliveClosure>(unsigned int, G1STWIsAliveClosure*, G1KeepAliveClosure*)
+     0.00%         24290  [.] G1RemSetScanState::G1ClearCardTableTask::do_work(unsigned int)
+     0.00%         21850  [k] __radix_tree_lookup
+     0.00%         21413  [.] _pthread_cleanup_pop
+     0.00%         12482  [k] handle_pte_fault
+     0.00%         12362  [.] G1RemSetTrackingPolicy::update_at_free(G1HeapRegion*)
+     0.00%         12024  [.] G1MergeHeapRootsTask::G1PrepareRegionsForEvacFailClosure::do_heap_region(G1HeapRegion*)
+     0.00%         11209  [.] 0x00000000000b30d1
+     0.00%         10993  [k] futex_ref_get
+     0.00%         10972  [k] futex_q_lock
+     0.00%         10957  [k] __enqueue_entity
+     0.00%         10755  [k] get_futex_key
+     0.00%         10592  [k] _raw_spin_rq_lock_irqsave
+     0.00%         10421  [.] 0x00000000001b1336
+     0.00%         10400  [k] select_idle_core.isra.0
+     0.00%         10328  [.] TaskTerminator::offer_termination(TerminatorTerminator*)
+     0.00%         10233  [.] WeakProcessorTimes::record_worker_items(unsigned int, OopStorageSet::WeakId, unsigned long, unsigned long)
+     0.00%         10190  [.] WorkerThread::run()
+     0.00%          9995  [.] 0x00000000000ac71a
+     0.00%          9963  [.] PosixSemaphore::wait()
+     0.00%          9910  [.] G1Policy::phase_times() const
+     0.00%          9786  [k] exit_to_user_mode_loop
+     0.00%          9647  [.] 0x00000000000a2cb8
+     0.00%          9254  [.] G1GCParPhaseTimesTracker::G1GCParPhaseTimesTracker(G1GCPhaseTimes*, G1GCPhaseTimes::GCParPhases, unsigned int, bool)
+     0.00%          8980  [.] 0x00000000000a030c
+     0.00%          8920  [k] xfd_validate_state
+     0.00%          6581  [k] __sysvec_call_function_single
+     0.00%          4206  [k] sysvec_call_function_single
+     0.00%          4107  [k] asm_sysvec_call_function_single
+     0.00%          3755  [k] remote_function
+     0.00%          3520  [k] __perf_event_enable
+     0.00%           100  [k] futex_do_wait
+     0.00%            64  [k] event_function
+     0.00%            53  [k] __perf_event_task_sched_in
+
+
+#
+# (Cannot load tips.txt file, please install perf!)
+#

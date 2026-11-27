@@ -29,7 +29,9 @@ import io.github.pderop.looma.ActorSystem;
 import io.github.pderop.looma.Carriers;
 import io.github.pderop.looma.examples.utils.BackendCpu;
 import io.github.pderop.looma.examples.utils.ClientAffinity;
+import io.github.pderop.looma.examples.utils.JitWatch;
 import io.github.pderop.looma.examples.utils.LoadGenerator;
+import io.github.pderop.looma.examples.utils.RampStep;
 import io.github.pderop.looma.examples.utils.SkewedLoad;
 
 import static io.github.pderop.looma.Placement.carrier;
@@ -48,10 +50,12 @@ import static io.github.pderop.looma.SpawnOptions.placedOn;
  * it walks its users and answers.
  * </ul>
  *
- * {@code -Dbench.scheduler} picks the scheduler. The other properties are
- * {@code bench.carriers} (one group per carrier), {@code bench.clientCpus},
- * {@code bench.backendPort}, {@code bench.warmupSeconds},
- * {@code bench.measureSeconds}, {@code bench.depth},
+ * {@code -Dbench.scheduler} picks the scheduler: {@code mpsc} (default) or
+ * {@code jdk}. The other properties are {@code bench.carriers} (one group per
+ * carrier), {@code bench.clientCpus}, {@code bench.backendPort},
+ * {@code bench.warmupSeconds}, {@code bench.jitWaitMaxSeconds} (after the
+ * warm-up, the longest wait for the JIT to be quiet, see {@link JitWatch}; 60,
+ * 0 for no wait), {@code bench.measureSeconds}, {@code bench.depth},
  * {@code bench.usersPerGroup}, {@code bench.connections},
  * {@code bench.hotCarrier} (see {@link SkewedLoad}), and
  * {@code bench.backendPid} with {@code bench.clkTck} to print the backend's CPU
@@ -60,8 +64,9 @@ import static io.github.pderop.looma.SpawnOptions.placedOn;
  * <p>
  * With {@code -Dbench.step}, the run is a ramp instead of a measure: after the
  * warm-up, the rate starts at {@code bench.rate} and goes up by
- * {@code bench.step} at each step, until a step is not kept up with, or above
- * {@code bench.maxRate}. Each step is measured for {@code bench.stepSeconds}.
+ * {@code bench.step} at each step, until a step is not kept up with twice in a
+ * row (see {@link RampStep}), or above {@code bench.maxRate}. Each step is
+ * measured for {@code bench.stepSeconds}.
  */
 public final class Main {
 
@@ -69,6 +74,9 @@ public final class Main {
 	private static final int BYTES_PER_USER = 82;
 
 	private static final int WARMUP_SECONDS = Integer.getInteger("bench.warmupSeconds", 10);
+
+	/** After the warm-up, the longest wait for the JIT to be quiet. 0: none. */
+	private static final int JIT_WAIT_MAX_SECONDS = Integer.getInteger("bench.jitWaitMaxSeconds", 60);
 
 	private static final int MEASURE_SECONDS = Integer.getInteger("bench.measureSeconds", 20);
 
@@ -151,7 +159,8 @@ public final class Main {
 				load.connections(), clientCpus.isEmpty() ? "<floating>" : clientCpus);
 		System.out.printf(Locale.ROOT, "backend      %s:%d, %d connections per group%n", backend.getHostString(),
 				backend.getPort(), UserGroupActor.CONNECTIONS);
-		System.out.printf(Locale.ROOT, "window       %ds warm-up, %ds measured%n%n", WARMUP_SECONDS, MEASURE_SECONDS);
+		System.out.printf(Locale.ROOT, "window       %ds warm-up, up to %ds more for the JIT, %ds measured%n%n",
+				WARMUP_SECONDS, JIT_WAIT_MAX_SECONDS, MEASURE_SECONDS);
 
 		load.start();
 		// Take one snapshot during the warm-up, so the JIT has compiled this code
@@ -167,6 +176,9 @@ public final class Main {
 		} else {
 			TimeUnit.SECONDS.sleep(WARMUP_SECONDS);
 		}
+		System.out.println(JitWatch.awaitQuiet(JIT_WAIT_MAX_SECONDS, () -> {
+		}).line());
+		System.out.flush();
 
 		if (step > 0) {
 			ramp(groupRefs, load, backendCpu, rate, step, maxRate);
@@ -209,7 +221,8 @@ public final class Main {
 	/**
 	 * The ramp: the rate starts at {@code rate} and goes up by {@code step} at each
 	 * step, until a step is not kept up with, or above {@code maxRate} (0: no
-	 * limit). The last line says the highest rate kept up with.
+	 * limit). A step missed is tried again: see {@link RampStep}. The last line
+	 * says the highest rate kept up with.
 	 */
 	private static void ramp(List<ActorRef> groups, LoadGenerator<?> load, BackendCpu backendCpu, long rate, long step,
 			long maxRate) throws Exception {
@@ -223,8 +236,12 @@ public final class Main {
 			if (next != rate) {
 				rampTo(load, next - step, next, SETTLE_SECONDS);
 			}
-			System.out.printf(Locale.ROOT, "step         %,d req/s, %ds measured%n", next, STEP_SECONDS);
-			boolean keptUp = step(groups, load, backendCpu, next);
+			long stepRate = next;
+			boolean keptUp = RampStep.run(stepRate, JIT_WAIT_MAX_SECONDS, retry -> {
+				System.out.println(RampStep.line(stepRate, STEP_SECONDS, retry));
+				return step(groups, load, backendCpu, stepRate);
+			}, () -> {
+			});
 			System.out.println();
 			if (!keptUp) {
 				break;
@@ -287,12 +304,8 @@ public final class Main {
 		String name = System.getProperty("bench.scheduler", "mpsc");
 		return switch (name) {
 			case "mpsc" -> Carriers.mpsc(count);
-			case "mpsc-affine" -> Carriers.mpsc(count).affine(true);
-			case "mpsc-pinned" -> Carriers.mpsc(count).pinned(true);
-			case "mpsc-affine-pinned" -> Carriers.mpsc(count).affine(true).pinned(true);
 			case "jdk" -> Carriers.builtin(count);
-			default -> throw new IllegalArgumentException("bench.scheduler must be mpsc, mpsc-affine,"
-					+ " mpsc-pinned, mpsc-affine-pinned or jdk, not '" + name + "'");
+			default -> throw new IllegalArgumentException("bench.scheduler must be mpsc or jdk, not '" + name + "'");
 		};
 	}
 

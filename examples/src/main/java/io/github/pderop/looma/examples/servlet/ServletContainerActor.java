@@ -27,9 +27,9 @@ import io.github.pderop.looma.examples.utils.ConnectionPool;
  * for its path, and sends the servlet's answer back to the client.
  *
  * <p>
- * The two servlets and the fraud detector are children. With affinity, they
- * stay on this container's carrier. A session id always comes to the same
- * member, and so to the same servlets and detector.
+ * The two servlets and the fraud detector are children, with this container's
+ * home carrier. A session id always comes to the same member, and so to the
+ * same servlets and detector.
  *
  * <p>
  * The container opens {@code connections} backend connections. Its servlets and
@@ -71,7 +71,7 @@ final class ServletContainerActor implements Actor {
 		// touched only by virtual threads.
 		try {
 			pool = ConnectionPool.open(() -> BackendClient.connect(backend), connections, context.vThreadFactory());
-			// No placement: with affinity, a child inherits this container's carrier.
+			// No placement: a child inherits this container's home carrier.
 			fraud = context.spawn("fraud", () -> new FraudDetectorActor(pool, fraudSettings), SpawnOptions.defaults());
 			profile = context.spawn("profile", () -> new ServletActor(new ProfileServlet(), pool, fraud),
 					SpawnOptions.defaults());

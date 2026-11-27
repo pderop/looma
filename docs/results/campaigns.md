@@ -9,7 +9,8 @@ builds side by side. The machine and the layout: [`../benchmark.md`](../benchmar
 `scripts/bench-user.sh` writes `bench/user-<date>-<time>/`, `scripts/bench-servlet.sh` writes
 `bench/servlet-<date>-<time>/`. [`scripts/publish.sh`](../../scripts/publish.sh) copies them here,
 into `<jdk>/user/` and `<jdk>/servlet/`, and writes `<jdk>/summary.md`. `<jdk>` comes from the line
-java of the summaries, without the commit: `build 28-internal-noaff-<commit>` gives `noaff`. A new
+java of the summaries, without the commit: `build 28-internal-mpsc-scheduler-<commit>` gives
+`mpsc-scheduler`, the branch of the JDK; `scripts/publish.sh --jdk <name>` gives it when the build has another name. A new
 commit of a build replaces its folder. One call takes the runs of one JDK or of several, and
 replaces only the benchmarks it is given: a benchmark can be run and published alone, the others
 stay. `scripts/publish.sh bench/*` works: what is not a finished campaign is skipped, and of two
@@ -33,10 +34,11 @@ charts/servlet-skewed-max.svg                       the same, servlet with a ske
 charts/<bench>-max.csv                              the numbers of these charts
 charts/<bench>-p99-measure.svg, -cpu-measure.svg    the p99 and the cpu µs/req of the measures, the mean of the runs
 charts/<bench>-migrations.svg, <bench>-gcs.svg      the migrations and the GC pauses of the same runs
-charts/user-cpu-depth0.svg, charts/measure.csv      the cpu µs/req at depth 0; the numbers of these charts
+charts/user-cpu-depth0.svg, charts/measure.csv      the cpu µs/req at depth 0, user small; the numbers of these charts
 charts/user-walk-l3.svg, charts/servlet-l3.svg      the walk cycles/req and the loads from another L3
 charts/walk-l3.csv                                  the numbers of these charts
 charts/user-stackchunks.svg, charts/stackchunks.csv the live StackChunks of the c2c run of user small
+charts/<bench>-waits.svg, charts/waits.csv          the waits of the carriers for a CPU: the worst sample of r1 and r2; a dot past the dashed 20% line says "stacked"
 ```
 
 In the folder of each JDK:
@@ -51,18 +53,22 @@ user/runs/<case>-<run>-<scheduler>-<depth>.out      the console of a run (small-
                                                     big-c2c-jdk-256.out, small-r1-ramp-mpsc-256.out)
 user/runs/<case>-<run>-<scheduler>-<depth>.gc.log   its GC log
 user/runs/<case>-stat-<scheduler>.csv               the perf stat counts, per thread
+user/runs/<case>-<run>-<scheduler>-<depth>.schedstat.csv   the wait of each carrier for a CPU, every 100 ms
 servlet/summary.md                                  the servlet benchmark
 servlet/servlet-c2c-<scheduler>.txt                 the perf c2c report
 servlet/runs/servlet-<run>-<scheduler>.out          the console of a run (servlet-r1-mpsc.out,
                                                     servlet-r1-ramp-jdk.out)
 servlet/runs/servlet-<run>-<scheduler>.gc.log       its GC log, and backend.gc.log for the backend
 servlet/runs/servlet-stat-<scheduler>.csv           the perf stat counts, per thread
+servlet/runs/servlet-<run>-<scheduler>.schedstat.csv   the wait of each carrier for a CPU, every 100 ms
+<bench>/runs/*.perf-sched.latency, *.perf-sched.waits   a run made with --perf-sched: the delays of the threads, the
+                                                    times a carrier waited; the recording (.data) is not copied
 <bench>/runs/*.data                                 the perf data: stays in bench/, not copied
 ```
 
 Each benchmark's `summary.md` gives numbers, no analysis: a header (date, machine, JDK, CPU
 lists, heap, command), then one section per kind of run (At a glance, In short, Controls, perf
-stat, perf c2c, the ramp; the user benchmark adds Walk and Epsilon). Each table is followed by its
+stat, perf c2c, Carrier waits, the ramp; the user benchmark adds Walk and Epsilon). Each table is followed by its
 formulas and its files. The servlet benchmark has no case, no depth, and no StackChunks column.
 
 ## Where the numbers come from
@@ -79,12 +85,11 @@ From the console of each run, `user/runs/<case>-<run>-<scheduler>-<depth>.out`, 
 req/s             line throughput
 cpu µs/req        line cpu: mean, lowest and highest of r1 and r2
 latencies         line latency (p50, p99, p99.9): lowest and highest of r1 and r2
-migrations        line migrations: mean of r1 and r2 (the user benchmark)
+migrations        line migrations: mean of r1 and r2
 backend CPUs      line backend cpu: lowest and highest of r1 and r2
 live StackChunks  line stackchunks, of the c2c run: the stacks of parked virtual threads on the heap
 note              "not a measurement (r1)": the console of r1 says the run did not keep up, its
-                  clients sent too late, a GET failed, or a pinning failed (jdk-pinned: the last
-                  line, pinning, has fewer workers than carriers). That run counts in req/s and
+                  clients sent too late, or a GET failed. That run counts in req/s and
                   GCs only: the other numbers are those of the other runs
 GCs               lines Pause of runs/<...>.gc.log, without the StackChunk counts' full GCs
                   (Heap Inspection)
@@ -177,6 +182,36 @@ space <size>K, <percent>% used [<start>, <top>, <end>)
                                 start    top (next object)    end
 heap used = <top> - <start>, in bytes
 ```
+
+### Carrier waits
+
+From `runs/<run>.schedstat.csv`, written during the run, one line per carrier every 100 ms:
+
+```
+ms,thread,wait_ns,run_ns
+ms       the clock of the machine
+thread   the carrier: mpsc-carrier-<n>, or a worker of the JDK's ForkJoinPool
+wait_ns  the second field of /proc/<pid>/task/<tid>/schedstat: how long the thread has
+         waited for a CPU while ready to run, since it started
+run_ns   the first field of the same file: how long the thread has run on a CPU (no table uses it yet)
+```
+
+```
+sample           one carrier between two reads: a line and the line before it, same thread.
+                 The first interval of each carrier is not counted: the JVM is starting then
+wait of a sample = (wait_ns - wait_ns before) / (ms - ms before)
+samples          the samples of all the carriers
+samples waiting  the samples whose wait is 20% or more
+worst sample     the highest wait of a sample
+wait ms per carrier = last wait_ns - first wait_ns of a carrier, in ms: the lowest and the highest
+waits            yes when samples waiting is above 0
+```
+
+Two carriers on one CPU take turns, so each waits about half of the time. Carriers that are alone on
+their CPU wait a few percent at most. A run with samples waiting is worth a second look with
+`--perf-sched`: the run records perf sched on all the CPUs, and `runs/<run>.perf-sched.waits` lists
+each time a carrier waited more than 1 ms, with the CPU it ran on. Two carriers on the same CPU at the same
+time are the stacking. That run is not a measurement: perf makes its p99 several times higher.
 
 ### The ramp
 

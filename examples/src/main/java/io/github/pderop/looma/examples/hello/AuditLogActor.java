@@ -23,9 +23,8 @@ import io.github.pderop.looma.Message;
  *
  * <p>
  * Its only job in this example is to show the {@code mpsc-carrier-N} suffix of
- * the thread it runs on: it is the same carrier as its parent's, because a
- * child spawned through {@link ActorContext#spawn} inherits its parent's home
- * carrier.
+ * the thread it runs on. A child spawned through {@link ActorContext#spawn}
+ * inherits its parent's home carrier, but the JDK may run it elsewhere.
  */
 public class AuditLogActor implements Actor {
 

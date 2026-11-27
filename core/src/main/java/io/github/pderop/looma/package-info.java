@@ -71,7 +71,7 @@
  * system.awaitTermination(5, TimeUnit.SECONDS);
  * }</pre>
  *
- * <h2>Where the carrier affinity comes from</h2>
+ * <h2>Where the scheduler comes from</h2>
  *
  * {@code ActorSystem.builder().build()} takes the
  * {@link io.github.pderop.looma.spi.ActorScheduler} that {@code ServiceLoader}

@@ -1,0 +1,63 @@
+WARNING: Using experimental MPSC virtual thread scheduler
+scheduler    io.github.pderop.looma.scheduler.mpsc.MpscActorScheduler, Mpsc[count=10]
+poller mode  not set
+groups       10, 200000 users each (~16015 KiB), depth 256
+skew         none: each of the 10 groups (one per carrier) gets the same share of the requests
+load         150,000 req/s, 4 connection(s) on CPUs [0, 1, 16, 17]
+backend      127.0.0.1:8081, 8 connections per group
+window       10s warm-up, up to 60s more for the JIT, 20s measured
+
+jit          quiet after 2.0 s more: 7 ms of compiling over the last 2 s
+ramp         from 150,000 req/s, 20,000 more at each step; at each step 10s measured and 3s to go up to it
+
+step         150,000 req/s, 10s measured
+throughput   150,030 req/s
+cpu          64.49 us/req (9.68 cores busy) -- server: process minus clients
+client cpu   26.65 us/req (4.00 cores busy)
+migrations   5.2% of 46,910 sampled messages ran on another carrier than the one before
+backend cpu  0.74 CPUs busy
+latency      p50 303.9  p90 709.1  p99 1644.5  p99.9 4968.4  max 28753.9 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         170,000 req/s, 10s measured
+throughput   170,014 req/s
+cpu          58.38 us/req (9.93 cores busy) -- server: process minus clients
+client cpu   23.52 us/req (4.00 cores busy)
+migrations   1.3% of 53,153 sampled messages ran on another carrier than the one before
+backend cpu  0.81 CPUs busy
+latency      p50 520.4  p90 1233.9  p99 3055.6  p99.9 13860.9  max 55738.4 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         190,000 req/s, 10s measured
+throughput   189,994 req/s
+cpu          52.59 us/req (9.99 cores busy) -- server: process minus clients
+client cpu   21.05 us/req (4.00 cores busy)
+migrations   0.2% of 59,389 sampled messages ran on another carrier than the one before
+backend cpu  0.88 CPUs busy
+latency      p50 827.4  p90 2281.5  p99 4485.1  p99.9 14024.7  max 58785.8 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         210,000 req/s, 10s measured
+throughput   206,497 req/s
+cpu          48.30 us/req (9.97 cores busy) -- server: process minus clients
+client cpu   19.36 us/req (4.00 cores busy)
+migrations   0.1% of 64,772 sampled messages ran on another carrier than the one before
+backend cpu  0.97 CPUs busy
+latency      p50 12156.9  p90 39485.4  p99 111280.1  p99.9 162922.5  max 335544.3 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+*** did not keep up with 210,000 req/s: sent 205,976 req/s, 40,353 dropped, 0 unanswered, 0 failed -- not a measurement ***
+
+retry        210,000 req/s, 1 of 1: not kept up with
+jit          quiet after 2.0 s more: 12 ms of compiling over the last 2 s
+
+step         210,000 req/s, 10s measured, retry 1 of 1
+throughput   206,447 req/s
+cpu          48.33 us/req (9.98 cores busy) -- server: process minus clients
+client cpu   19.37 us/req (4.00 cores busy)
+migrations   0.1% of 64,669 sampled messages ran on another carrier than the one before
+backend cpu  0.97 CPUs busy
+latency      p50 13697.0  p90 41484.3  p99 96141.3  p99.9 190185.5  max 326893.6 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+*** did not keep up with 210,000 req/s: sent 206,142 req/s, 38,629 dropped, 0 unanswered, 0 failed -- not a measurement ***
+
+ramp         kept up with 190,000 req/s

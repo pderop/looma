@@ -51,6 +51,7 @@ import org.openjdk.jmh.infra.ThreadParams;
 import org.openjdk.jmh.runner.IterationType;
 
 import io.github.pderop.looma.examples.utils.ClientAffinity;
+import io.github.pderop.looma.examples.utils.JitWatch;
 import io.github.pderop.looma.examples.utils.LoadGenerator;
 
 /**
@@ -76,10 +77,11 @@ import io.github.pderop.looma.examples.utils.LoadGenerator;
  * During the warm-up iterations, the rate goes up to {@code rate}, one step per
  * iteration. Each iteration prints one line that starts with {@code STEP}. It
  * holds the scheduler and the fraud parameters, the latencies, the CPU, the
- * skipped sends, and the share of the sampled messages of the fraud detectors
- * that ran on another carrier than the message before ({@code migrations_pct}).
- * Each iteration also prints lines that start with {@code TIMELINE}, one per
- * 100 ms: per container, the requests waiting and the requests answered.
+ * skipped sends, the share of the sampled messages of the fraud detectors that
+ * ran on another carrier than the message before ({@code migrations_pct}), and
+ * the compile time of the JIT during the iteration ({@code jit_ms}). Each
+ * iteration also prints lines that start with {@code TIMELINE}, one per 100 ms:
+ * per container, the requests waiting and the requests answered.
  *
  * <p>
  * The properties are those of {@link Main}: {@code servlet.carriers},
@@ -166,6 +168,9 @@ public class ServletBench {
 
 		private double startUptime;
 
+		/** The compile time of the JIT at the start of the iteration, in ms. */
+		private long startJit;
+
 		private long startNanos;
 
 		private long startCpu;
@@ -219,6 +224,7 @@ public class ServletBench {
 			sendLag.getIntervalHistogram();
 			timeline.clear();
 			startUptime = ManagementFactory.getRuntimeMXBean().getUptime() / 1e3;
+			startJit = JitWatch.compiledMillis();
 			startCpu = processCpu();
 			startClientCpu = clientCpu();
 			startNanos = System.nanoTime();
@@ -269,14 +275,15 @@ public class ServletBench {
 					"%nSTEP scheduler=%s fraud_kib=%d fraud_features=%d rate=%d phase=%s start_s=%.3f end_s=%.3f"
 							+ " sent=%d dropped=%d answered=%d failed=%d in_flight=%d achieved=%.0f"
 							+ " server_us_per_req=%.2f server_cores=%.2f migrations_pct=%.1f p50_us=%.1f p90_us=%.1f"
-							+ " p99_us=%.1f p999_us=%.1f max_us=%.1f lag_p99_us=%.1f kept_up=%s%n",
+							+ " p99_us=%.1f p999_us=%.1f max_us=%.1f lag_p99_us=%.1f jit_ms=%d kept_up=%s%n",
 					scheduler, fraudKiB, fraudFeatures, iterationRate, phase, startUptime, endUptime, sent, dropped,
 					answered, failed, inFlight,
 					answered / seconds, serverCpu / 1e3 / Math.max(1, answered), serverCpu / (double) elapsed,
 					// -1: a detector did not answer in time.
 					fraud == null ? -1 : fraud.traced() == 0 ? 0 : 100.0 * fraud.migrated() / fraud.traced(),
 					micros(latencies, 50), micros(latencies, 90), micros(latencies, 99), micros(latencies, 99.9),
-					latencies.getMaxValue() / 1e3, micros(lags, 99), keptUp ? "yes" : "no");
+					latencies.getMaxValue() / 1e3, micros(lags, 99), JitWatch.compiledSince(startJit),
+					keptUp ? "yes" : "no");
 			// A ramp ends at the first step not kept up with. JMH cannot end a fork
 			// early, so this JVM stops here. The STEP line is already printed.
 			if (rampStep > 0 && phase.equals("measure") && !keptUp) {

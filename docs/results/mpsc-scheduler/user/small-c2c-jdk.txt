@@ -1,0 +1,504 @@
+WARNING: failed to find node
+=================================================
+            Trace Event Information              
+=================================================
+  Total records                     :     148815
+  Locked Load/Store Operations      :        196
+  Load Operations                   :      42251
+  Loads - uncacheable               :          0
+  Loads - IO                        :          0
+  Loads - Miss                      :          0
+  Loads - no mapping                :      12374
+  Load Fill Buffer Hit              :          0
+  Load L1D hit                      :      25918
+  Load L2D hit                      :        854
+  Load LLC hit                      :       1395
+  Load Local HITM                   :        767
+  Load Remote HITM                  :       1218
+  Load Remote HIT                   :          0
+  Load Local DRAM                   :         79
+  Load Remote DRAM                  :          0
+  Load MESI State Exclusive         :         79
+  Load MESI State Shared            :          0
+  Load LLC Misses                   :       1297
+  Load access blocked by data       :          0
+  Load access blocked by address    :          0
+  Load HIT Local Peer               :          0
+  Load HIT Remote Peer              :          0
+  LLC Misses to Local DRAM          :        6.1%
+  LLC Misses to Remote DRAM         :        0.0%
+  LLC Misses to Remote cache (HIT)  :        0.0%
+  LLC Misses to Remote cache (HITM) :       93.9%
+  Store Operations                  :      13523
+  Store - uncacheable               :          4
+  Store - no mapping                :       1081
+  Store L1D Hit                     :      11747
+  Store L1D Miss                    :          0
+  Store No available memory level   :        494
+  No Page Map Rejects               :       9098
+  Unable to parse data source       :      93041
+
+=================================================
+    Global Shared Cache Line Event Information   
+=================================================
+  Total Shared Cache Lines          :       1900
+  Load HITs on shared lines         :       3383
+  Fill Buffer Hits on shared lines  :          0
+  L1D hits on shared lines          :       1272
+  L2D hits on shared lines          :         29
+  LLC hits on shared lines          :        830
+  Load hits on peer cache or nodes  :          0
+  Locked Access on shared lines     :         90
+  Blocked Access on shared lines    :          0
+  Store HITs on shared lines        :        243
+  Store L1D hits on shared lines    :        167
+  Store No available memory level   :         66
+  Total Merged records              :       2228
+
+=================================================
+                 c2c details                     
+=================================================
+  Events                            : ibs_op/ldlat=0/
+  Cachelines sort on                : Total HITMs
+  Cacheline data grouping           : offset,iaddr
+
+=================================================
+           Shared Data Cache Line Table          
+=================================================
+#
+#        ----------- Cacheline ----------      Tot  ------- Load Hitm -------    Total    Total    Total  --------- Stores --------  ----- Core Load Hit -----  - LLC Load Hit --  - RMT Load Hit --  --- Load Dram ----
+# Index             Address  Node  PA cnt     Hitm    Total  LclHitm  RmtHitm  records    Loads   Stores    L1Hit   L1Miss      N/A       FB       L1       L2    LclHit  LclHitm    RmtHit  RmtHitm       Lcl       Rmt
+# .....  ..................  ....  ......  .......  .......  .......  .......  .......  .......  .......  .......  .......  .......  .......  .......  .......  ........  .......  ........  .......  ........  ........
+#
+      0          0xde6afd40     0       9    1.06%       21       12        9      267      267        0        0        0        0        0      230        0        15       12         0        9         1         0
+      1          0xde6ea580     0      29    0.20%        4        2        2       50       50        0        0        0        0        0       46        0         0        2         0        2         0         0
+      2  0xffff8e0d64204f40     0       3    0.15%        3        1        2        5        5        0        0        0        0        0        2        0         0        1         0        2         0         0
+      3          0xffc82100     0       4    0.15%        3        1        2        4        3        1        1        0        0        0        0        0         0        1         0        2         0         0
+      4      0x7e17f8001600     0      12    0.15%        3        1        2       12       11        1        1        0        0        0        8        0         0        1         0        2         0         0
+      5      0x7e17f8001640     0       5    0.15%        3        2        1        6        6        0        0        0        0        0        3        0         0        2         0        1         0         0
+      6      0x7e17fc001600     0      13    0.15%        3        1        2       14       12        2        1        0        1        0        9        0         0        1         0        2         0         0
+      7  0xffff8e0d44a93e00     0       1    0.10%        2        1        1        3        3        0        0        0        0        0        1        0         0        1         0        1         0         0
+      8  0xffff8e0d48d05b40     0       1    0.10%        2        0        2        2        2        0        0        0        0        0        0        0         0        0         0        2         0         0
+      9  0xffff8e0d4b1e2140     0       2    0.10%        2        0        2        3        3        0        0        0        0        0        1        0         0        0         0        2         0         0
+     10  0xffff8e0d543d0f40     0       1    0.10%        2        1        1        2        2        0        0        0        0        0        0        0         0        1         0        1         0         0
+     11  0xffff8e0d58193100     0      13    0.10%        2        1        1       15       14        1        1        0        0        0       12        0         0        1         0        1         0         0
+     12  0xffff8e0d6fe8e540     0       1    0.10%        2        0        2        2        2        0        0        0        0        0        0        0         0        0         0        2         0         0
+     13  0xffff8e0e5fedea80     0       1    0.10%        2        2        0        2        2        0        0        0        0        0        0        0         0        2         0        0         0         0
+     14  0xffff8e147e333500     0       4    0.10%        2        2        0        5        4        1        1        0        0        0        2        0         0        2         0        0         0         0
+     15  0xffffd42ba7ecf940     0       1    0.10%        2        0        2        2        2        0        0        0        0        0        0        0         0        0         0        2         0         0
+     16  0xfffff42b7f2b2ec0     0       2    0.10%        2        0        2        2        2        0        0        0        0        0        0        0         0        0         0        2         0         0
+     17          0x80079300     0       2    0.10%        2        1        1        2        2        0        0        0        0        0        0        0         0        1         0        1         0         0
+     18          0x800c9040     0       3    0.10%        2        0        2        3        3        0        0        0        0        0        1        0         0        0         0        2         0         0
+     19          0x800cc480     0       2    0.10%        2        2        0        2        2        0        0        0        0        0        0        0         0        2         0        0         0         0
+     20          0x8082a140     0       1    0.10%        2        1        1        2        2        0        0        0        0        0        0        0         0        1         0        1         0         0
+     21          0x80853a40     0       2    0.10%        2        1        1        2        2        0        0        0        0        0        0        0         0        1         0        1         0         0
+     22          0x80857d80     0       1    0.10%        2        1        1        2        2        0        0        0        0        0        0        0         0        1         0        1         0         0
+     23          0x8087ffc0     0       1    0.10%        2        1        1        2        2        0        0        0        0        0        0        0         0        1         0        1         0         0
+     24          0xde041780     0       5    0.10%        2        0        2        5        4        1        1        0        0        0        2        0         0        0         0        2         0         0
+     25          0xde06f100     0       2    0.10%        2        1        1        2        2        0        0        0        0        0        0        0         0        1         0        1         0         0
+     26          0xde089e00     0       2    0.10%        2        0        2        2        2        0        0        0        0        0        0        0         0        0         0        2         0         0
+     27          0xde09bd00     0       1    0.10%        2        2        0        2        2        0        0        0        0        0        0        0         0        2         0        0         0         0
+     28          0xde0a1540     0       1    0.10%        2        2        0        2        2        0        0        0        0        0        0        0         0        2         0        0         0         0
+     29          0xde0a5280     0       1    0.10%        2        0        2        2        2        0        0        0        0        0        0        0         0        0         0        2         0         0
+     30          0xde199d80     0       2    0.10%        2        1        1        2        2        0        0        0        0        0        0        0         0        1         0        1         0         0
+     31          0xde1cb900     0       2    0.10%        2        1        1        2        2        0        0        0        0        0        0        0         0        1         0        1         0         0
+     32          0xde1fc280     0       2    0.10%        2        1        1        2        2        0        0        0        0        0        0        0         0        1         0        1         0         0
+     33          0xde225a80     0       2    0.10%        2        0        2        2        2        0        0        0        0        0        0        0         0        0         0        2         0         0
+     34          0xde248340     0       1    0.10%        2        1        1        2        2        0        0        0        0        0        0        0         0        1         0        1         0         0
+     35          0xde287e00     0       1    0.10%        2        1        1        2        2        0        0        0        0        0        0        0         0        1         0        1         0         0
+     36          0xde296740     0       2    0.10%        2        1        1        2        2        0        0        0        0        0        0        0         0        1         0        1         0         0
+     37          0xde29b740     0       2    0.10%        2        2        0        2        2        0        0        0        0        0        0        0         0        2         0        0         0         0
+     38          0xde2c5f80     0       2    0.10%        2        1        1        2        2        0        0        0        0        0        0        0         0        1         0        1         0         0
+     39          0xde2d50c0     0       2    0.10%        2        0        2        2        2        0        0        0        0        0        0        0         0        0         0        2         0         0
+     40          0xde3a6f00     0       1    0.10%        2        0        2        2        2        0        0        0        0        0        0        0         0        0         0        2         0         0
+     41          0xde524400     0       1    0.10%        2        0        2        2        2        0        0        0        0        0        0        0         0        0         0        2         0         0
+     42          0xde557e00     0      13    0.10%        2        0        2       19       19        0        0        0        0        0       15        1         1        0         0        2         0         0
+     43          0xde557e80     0      15    0.10%        2        2        0       34       29        5        1        0        4        0       24        0         3        2         0        0         0         0
+     44          0xde567880     0       1    0.10%        2        2        0        2        2        0        0        0        0        0        0        0         0        2         0        0         0         0
+     45          0xde6afc00     0      18    0.10%        2        1        1       44       35       11        5        0        4        0       28        0         5        1         0        1         0         0
+     46          0xde6dbd40     0      12    0.10%        2        1        1       33       29        5        1        0        3        0       23        0         4        1         0        1         0         0
+     47          0xde6dbe40     0       4    0.10%        2        0        2       12       10        2        1        0        1        0        7        0         1        0         0        2         0         0
+     48          0xde6e6e00     0       7    0.10%        2        1        1       17       17        0        0        0        0        0       13        0         2        1         0        1         0         0
+     49          0xde6e9300     0      11    0.10%        2        1        1       18       18        0        0        0        0        0       15        0         1        1         0        1         0         0
+     50          0xde6eaf40     0      16    0.10%        2        2        0       36       32        4        1        0        3        0       27        0         3        2         0        0         0         0
+     51          0xde6f1d00     0       1    0.10%        2        0        2        8        8        0        0        0        0        0        6        0         0        0         0        2         0         0
+     52          0xffa57c00     0       3    0.10%        2        0        2        4        3        1        0        0        1        0        1        0         0        0         0        2         0         0
+     53      0x7e1810001600     0      10    0.10%        2        1        1       12       11        1        1        0        0        0        9        0         0        1         0        1         0         0
+     54      0x7e1814001600     0       9    0.10%        2        0        2       11        9        2        2        0        0        0        7        0         0        0         0        2         0         0
+     55      0x7e1814001640     0       3    0.10%        2        1        1        5        5        0        0        0        0        0        3        0         0        1         0        1         0         0
+     56      0x7e1818001600     0       7    0.10%        2        1        1        7        6        1        1        0        0        0        4        0         0        1         0        1         0         0
+     57      0x7e181effe740     0      49    0.10%        2        2        0       69       65        4        4        0        0        0       54        9         0        2         0        0         0         0
+     58      0x7e189c454c40     0       3    0.10%        2        1        1        4        2        2        1        0        1        0        0        0         0        1         0        1         0         0
+
+=================================================
+      Shared Cache Line Distribution Pareto      
+=================================================
+#
+#        ----- HITM -----  ------- Store Refs ------  --------- Data address ---------                      ---------- cycles ----------    Total       cpu                                                                                                                   Shared                                                                                                             
+#   Num  RmtHitm  LclHitm   L1 Hit  L1 Miss      N/A              Offset  Node  PA cnt        Code address  rmt hitm  lcl hitm      load  records       cnt                                                                                                 Symbol            Object                                                                                            Source:Line  Node
+# .....  .......  .......  .......  .......  .......  ..................  ....  ......  ..................  ........  ........  ........  .......  ........  .....................................................................................................  ................  .....................................................................................................  ....
+#
+  ----------------------------------------------------------------------
+      0        9       12        0        0        0          0xde6afd40
+  ----------------------------------------------------------------------
+          11.11%    8.33%    0.00%    0.00%    0.00%                0x34     0       1      0x7e188bf7973a       378        94         0        2         2  [.] void java.util.concurrent.ForkJoinPool.signalWork()                                                [JIT] tid 475623  void java.util.concurrent.ForkJoinPool.signalWork()+58                                                  0
+          11.11%   33.33%    0.00%    0.00%    0.00%                0x38     0       1      0x7e188bf87d9e       700       237        10      222        10  [.] void java.util.concurrent.ForkJoinPool.runWorker(java.util.concurrent.ForkJoinPool$WorkQueue)      [JIT] tid 475623  void java.util.concurrent.ForkJoinPool.runWorker(java.util.concurrent.ForkJoinPool$WorkQueue)+414       0
+          33.33%   16.67%    0.00%    0.00%    0.00%                0x38     0       1      0x7e188bf88507       641       598        93        8         7  [.] void java.util.concurrent.ForkJoinPool.runWorker(java.util.concurrent.ForkJoinPool$WorkQueue)      [JIT] tid 475623  void java.util.concurrent.ForkJoinPool.runWorker(java.util.concurrent.ForkJoinPool$WorkQueue)+2311      0
+          22.22%    0.00%    0.00%    0.00%    0.00%                0x38     0       1      0x7e188bf797d6       550         0         0        3         3  [.] void java.util.concurrent.ForkJoinPool.signalWork()                                                [JIT] tid 475623  void java.util.concurrent.ForkJoinPool.signalWork()+214                                                 0
+          11.11%    8.33%    0.00%    0.00%    0.00%                0x38     0       1      0x7e188bf8849e       365        85        77        3         3  [.] void java.util.concurrent.ForkJoinPool.runWorker(java.util.concurrent.ForkJoinPool$WorkQueue)      [JIT] tid 475623  void java.util.concurrent.ForkJoinPool.runWorker(java.util.concurrent.ForkJoinPool$WorkQueue)+2206      0
+          11.11%    8.33%    0.00%    0.00%    0.00%                0x38     0       1      0x7e188bfa3ae9       350       636       277        7         6  [.] int java.util.concurrent.ForkJoinPool.awaitWork(java.util.concurrent.ForkJoinPool$WorkQueue, int)  [JIT] tid 475623  int java.util.concurrent.ForkJoinPool.awaitWork(java.util.concurrent.ForkJoinPool$WorkQueue, int)+105   0
+           0.00%    8.33%    0.00%    0.00%    0.00%                0x38     0       1      0x7e188bf79740         0        93        15       10         9  [.] void java.util.concurrent.ForkJoinPool.signalWork()                                                [JIT] tid 475623  void java.util.concurrent.ForkJoinPool.signalWork()+64                                                  0
+           0.00%    8.33%    0.00%    0.00%    0.00%                0x38     0       1      0x7e188bf88189         0        86        14        7         5  [.] void java.util.concurrent.ForkJoinPool.runWorker(java.util.concurrent.ForkJoinPool$WorkQueue)      [JIT] tid 475623  void java.util.concurrent.ForkJoinPool.runWorker(java.util.concurrent.ForkJoinPool$WorkQueue)+1417      0
+           0.00%    8.33%    0.00%    0.00%    0.00%                0x38     0       1      0x7e188bf88446         0       434         0        1         1  [.] void java.util.concurrent.ForkJoinPool.runWorker(java.util.concurrent.ForkJoinPool$WorkQueue)      [JIT] tid 475623  void java.util.concurrent.ForkJoinPool.runWorker(java.util.concurrent.ForkJoinPool$WorkQueue)+2118      0
+
+  ----------------------------------------------------------------------
+      1        2        2        0        0        0          0xde6ea580
+  ----------------------------------------------------------------------
+          50.00%  100.00%    0.00%    0.00%    0.00%                 0x8     0       1      0x7e188bf880a7       378        95         0        7         6  [.] void java.util.concurrent.ForkJoinPool.runWorker(java.util.concurrent.ForkJoinPool$WorkQueue)  [JIT] tid 475623  void java.util.concurrent.ForkJoinPool.runWorker(java.util.concurrent.ForkJoinPool$WorkQueue)+1191   0
+          50.00%    0.00%    0.00%    0.00%    0.00%                 0x8     0       1      0x7e188bf87f69       408         0         0        4         4  [.] void java.util.concurrent.ForkJoinPool.runWorker(java.util.concurrent.ForkJoinPool$WorkQueue)  [JIT] tid 475623  void java.util.concurrent.ForkJoinPool.runWorker(java.util.concurrent.ForkJoinPool$WorkQueue)+873    0
+
+  ----------------------------------------------------------------------
+      2        2        1        0        0        0  0xffff8e0d64204f40
+  ----------------------------------------------------------------------
+          50.00%    0.00%    0.00%    0.00%    0.00%                 0x0     0       1  0xffffffffb9fa1300       410         0         0        1         1  [k] futex_wake      [kernel.kallsyms]  futex_wake+160      0
+          50.00%  100.00%    0.00%    0.00%    0.00%                 0x4     0       1  0xffffffffbb14eca3      1076        94         0        2         2  [k] _raw_spin_lock  [kernel.kallsyms]  _raw_spin_lock+19   0
+
+  ----------------------------------------------------------------------
+      3        2        1        1        0        0          0xffc82100
+  ----------------------------------------------------------------------
+           0.00%  100.00%    0.00%    0.00%    0.00%                0x10     0       1      0x7e18a18788f9         0        94         0        1         1  [.] Continuation::prepare_thaw(JavaThread*, bool)                                                                                                                           libjvm.so  Continuation::prepare_thaw(JavaThread*, bool)+73                                                                                                                           0
+           0.00%    0.00%  100.00%    0.00%    0.00%                0x10     0       1      0x7e18a18791c7         0         0         0        1         1  [.] FreezeBase::freeze_fast_existing_chunk()                                                                                                                                libjvm.so  FreezeBase::freeze_fast_existing_chunk()+199                                                                                                                               0
+          50.00%    0.00%    0.00%    0.00%    0.00%                0x18     0       1      0x7e18a1881c9d       110         0         0        1         1  [.] long* thaw<Config<(oop_kind)0, G1BarrierSet> >(JavaThread*, int)                                                                                                        libjvm.so  long* thaw<Config<(oop_kind)0, G1BarrierSet> >(JavaThread*, int)+221                                                                                                       0
+          50.00%    0.00%    0.00%    0.00%    0.00%                0x1c     0       1      0x7e18a1539a64       376         0         0        1         1  [.] AccessInternal::PostRuntimeDispatch<G1BarrierSet::AccessBarrier<286822ul, G1BarrierSet>, (AccessInternal::BarrierType)3, 286822ul>::oop_access_barrier(oopDesc*, long)  libjvm.so  AccessInternal::PostRuntimeDispatch<G1BarrierSet::AccessBarrier<286822ul, G1BarrierSet>, (AccessInternal::BarrierType)3, 286822ul>::oop_access_barrier(oopDesc*, long)+4   0
+
+  ----------------------------------------------------------------------
+      4        2        1        1        0        0      0x7e17f8001600
+  ----------------------------------------------------------------------
+          50.00%    0.00%    0.00%    0.00%    0.00%                 0x8     0       1      0x7e18a2aa76dc       397         0         0        2         2  [.] pthread_mutex_lock     libc.so.6  pthread_mutex_lock+60      0
+          50.00%    0.00%    0.00%    0.00%    0.00%                0x10     0       1      0x7e18a2aa76a4       421         0         0        1         1  [.] pthread_mutex_lock     libc.so.6  pthread_mutex_lock+4       0
+           0.00%  100.00%    0.00%    0.00%    0.00%                0x10     0       1      0x7e18a2aa76c4         0       145         0        1         1  [.] pthread_mutex_lock     libc.so.6  pthread_mutex_lock+36      0
+           0.00%    0.00%  100.00%    0.00%    0.00%                0x30     0       1      0x7e18a2aa2b8f         0         0         0        1         1  [.] pthread_cond_signal    libc.so.6  pthread_cond_signal+335    0
+
+  ----------------------------------------------------------------------
+      5        1        2        0        0        0      0x7e17f8001640
+  ----------------------------------------------------------------------
+           0.00%   50.00%    0.00%    0.00%    0.00%                 0x8     0       1      0x7e18a2aa2fce         0        89         0        1         1  [.] pthread_cond_wait    libc.so.6  pthread_cond_wait+158     0
+         100.00%    0.00%    0.00%    0.00%    0.00%                 0xc     0       1      0x7e18a2aa2fce       407         0         0        1         1  [.] pthread_cond_wait    libc.so.6  pthread_cond_wait+158     0
+           0.00%   50.00%    0.00%    0.00%    0.00%                 0xc     0       1      0x7e18a2aa2fed         0        79         0        1         1  [.] pthread_cond_wait    libc.so.6  pthread_cond_wait+189     0
+
+  ----------------------------------------------------------------------
+      6        2        1        1        0        1      0x7e17fc001600
+  ----------------------------------------------------------------------
+           0.00%    0.00%  100.00%    0.00%  100.00%                 0x8     0       1      0x7e18a2aa908c         0         0         0        2         2  [.] pthread_mutex_unlock  libc.so.6  pthread_mutex_unlock+28   0
+          50.00%  100.00%    0.00%    0.00%    0.00%                 0xc     0       1      0x7e18a2aa9088       303       101         0        2         1  [.] pthread_mutex_unlock  libc.so.6  pthread_mutex_unlock+24   0
+          50.00%    0.00%    0.00%    0.00%    0.00%                0x10     0       1      0x7e18a2aa9074       301         0         0        1         1  [.] pthread_mutex_unlock  libc.so.6  pthread_mutex_unlock+4    0
+
+  ----------------------------------------------------------------------
+      7        1        1        0        0        0  0xffff8e0d44a93e00
+  ----------------------------------------------------------------------
+         100.00%  100.00%    0.00%    0.00%    0.00%                 0x0     0       1  0xffffffffbb14760c       374        90         0        2         2  [k] mutex_lock    [kernel.kallsyms]  mutex_lock+28     0
+
+  ----------------------------------------------------------------------
+      8        2        0        0        0        0  0xffff8e0d48d05b40
+  ----------------------------------------------------------------------
+         100.00%    0.00%    0.00%    0.00%    0.00%                 0x8     0       1  0xffffffffbb14eca3       450         0         0        2         2  [k] _raw_spin_lock  [kernel.kallsyms]  _raw_spin_lock+19   0
+
+  ----------------------------------------------------------------------
+      9        2        0        0        0        0  0xffff8e0d4b1e2140
+  ----------------------------------------------------------------------
+         100.00%    0.00%    0.00%    0.00%    0.00%                0x18     0       1  0xffffffffb9eac507       370         0         0        2         2  [k] task_h_load  [kernel.kallsyms]  task_h_load+39    0
+
+  ----------------------------------------------------------------------
+     10        1        1        0        0        0  0xffff8e0d543d0f40
+  ----------------------------------------------------------------------
+         100.00%  100.00%    0.00%    0.00%    0.00%                0x14     0       1  0xffffffffbafacb44       418       136         0        2         2  [k] cubictcp_cwnd_event  [kernel.kallsyms]  cubictcp_cwnd_event+36   0
+
+  ----------------------------------------------------------------------
+     11        1        1        1        0        0  0xffff8e0d58193100
+  ----------------------------------------------------------------------
+         100.00%  100.00%    0.00%    0.00%    0.00%                0x18     0       1  0xffffffffb9eaaeb7       434        97         0        2         2  [k] try_to_wake_up                  [kernel.kallsyms]  try_to_wake_up+103                  0
+           0.00%    0.00%  100.00%    0.00%    0.00%                0x18     0       1  0xffffffffb9fa1902         0         0         0        1         1  [k] futex_do_wait                   [kernel.kallsyms]  futex_do_wait+82                    0
+
+  ----------------------------------------------------------------------
+     12        2        0        0        0        0  0xffff8e0d6fe8e540
+  ----------------------------------------------------------------------
+         100.00%    0.00%    0.00%    0.00%    0.00%                0x26     0       1  0xffffffffbadf7a86       462         0         0        2         1  [k] kfree_skbmem  [kernel.kallsyms]  kfree_skbmem+6   0
+
+  ----------------------------------------------------------------------
+     13        0        2        0        0        0  0xffff8e0e5fedea80
+  ----------------------------------------------------------------------
+           0.00%  100.00%    0.00%    0.00%    0.00%                0x30     0       1  0xffffffffba376bcd         0        84         0        2         2  [k] do_epoll_ctl  [kernel.kallsyms]  do_epoll_ctl+285   0
+
+  ----------------------------------------------------------------------
+     14        0        2        1        0        0  0xffff8e147e333500
+  ----------------------------------------------------------------------
+           0.00%   50.00%    0.00%    0.00%    0.00%                 0x0     0       1  0xffffffffb9eb7ec5         0        48         0        1         1  [k] select_idle_sibling  [kernel.kallsyms]  select_idle_sibling+725   0
+           0.00%    0.00%  100.00%    0.00%    0.00%                 0xc     0       1  0xffffffffb9e9ef8f         0         0         0        1         1  [k] ttwu_queue_wakelist  [kernel.kallsyms]  ttwu_queue_wakelist+335   0
+           0.00%   50.00%    0.00%    0.00%    0.00%                0x18     0       1  0xffffffffb9eb5834         0        84         0        1         1  [k] wake_affine          [kernel.kallsyms]  wake_affine+164           0
+
+  ----------------------------------------------------------------------
+     15        2        0        0        0        0  0xffffd42ba7ecf940
+  ----------------------------------------------------------------------
+         100.00%    0.00%    0.00%    0.00%    0.00%                0x30     0       1  0xffffffffb9fa1384       427         0         0        2         2  [k] futex_wake  [kernel.kallsyms]  futex_wake+292   0
+
+  ----------------------------------------------------------------------
+     16        2        0        0        0        0  0xfffff42b7f2b2ec0
+  ----------------------------------------------------------------------
+          50.00%    0.00%    0.00%    0.00%    0.00%                 0x8     0       1  0xffffffffb9ef283d       359         0         0        1         1  [k] psi_group_change  [kernel.kallsyms]  psi_group_change+285   0
+          50.00%    0.00%    0.00%    0.00%    0.00%                0x30     0       1  0xffffffffb9eecaeb         8         0         0        1         1  [k] record_times      [kernel.kallsyms]  record_times+11        0
+
+  ----------------------------------------------------------------------
+     17        1        1        0        0        0          0x80079300
+  ----------------------------------------------------------------------
+           0.00%  100.00%    0.00%    0.00%    0.00%                0x18     0       1      0x7e188bf74a29         0        49         0        1         1  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)  [JIT] tid 475623  void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)+3113   0
+         100.00%    0.00%    0.00%    0.00%    0.00%                0x1c     0       1      0x7e188bf74a1c       379         0         0        1         1  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)  [JIT] tid 475623  void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)+3100   0
+
+  ----------------------------------------------------------------------
+     18        2        0        0        0        0          0x800c9040
+  ----------------------------------------------------------------------
+         100.00%    0.00%    0.00%    0.00%    0.00%                0x18     0       1      0x7e188bf749d8       322         0         0        2         2  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)  [JIT] tid 475623  void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)+3032   0
+
+  ----------------------------------------------------------------------
+     19        0        2        0        0        0          0x800cc480
+  ----------------------------------------------------------------------
+           0.00%   50.00%    0.00%    0.00%    0.00%                 0x4     0       1      0x7e188bf74a1c         0        42         0        1         1  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)  [JIT] tid 475623  void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)+3100   0
+           0.00%   50.00%    0.00%    0.00%    0.00%                0x14     0       1      0x7e188bf74a97         0        42         0        1         1  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)  [JIT] tid 475623  void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)+3223   0
+
+  ----------------------------------------------------------------------
+     20        1        1        0        0        0          0x8082a140
+  ----------------------------------------------------------------------
+         100.00%  100.00%    0.00%    0.00%    0.00%                 0xc     0       1      0x7e188bf74a1c        14        20         0        2         1  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)  [JIT] tid 475623  void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)+3100   0
+
+  ----------------------------------------------------------------------
+     21        1        1        0        0        0          0x80853a40
+  ----------------------------------------------------------------------
+           0.00%  100.00%    0.00%    0.00%    0.00%                0x14     0       1      0x7e188bf74a97         0        54         0        1         1  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)  [JIT] tid 475623  void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)+3223   0
+         100.00%    0.00%    0.00%    0.00%    0.00%                0x18     0       1      0x7e188bf749d8       366         0         0        1         1  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)  [JIT] tid 475623  void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)+3032   0
+
+  ----------------------------------------------------------------------
+     22        1        1        0        0        0          0x80857d80
+  ----------------------------------------------------------------------
+         100.00%  100.00%    0.00%    0.00%    0.00%                 0x8     0       1      0x7e188bf749d8       368        87         0        2         2  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)  [JIT] tid 475623  void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)+3032   0
+
+  ----------------------------------------------------------------------
+     23        1        1        0        0        0          0x8087ffc0
+  ----------------------------------------------------------------------
+         100.00%  100.00%    0.00%    0.00%    0.00%                0x10     0       1      0x7e188bf749d8       436        41         0        2         2  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)  [JIT] tid 475623  void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)+3032   0
+
+  ----------------------------------------------------------------------
+     24        2        0        1        0        0          0xde041780
+  ----------------------------------------------------------------------
+          50.00%    0.00%    0.00%    0.00%    0.00%                 0x9     0       1      0x7e188bf374c6        40         0         0        1         1  [.] void jdk.internal.vm.Continuation.run()                                                                       [JIT] tid 475623  void jdk.internal.vm.Continuation.run()+70                                                                         0
+          50.00%    0.00%    0.00%    0.00%    0.00%                0x1c     0       1      0x7e188bf37590       393         0         0        1         1  [.] void jdk.internal.vm.Continuation.run()                                                                       [JIT] tid 475623  void jdk.internal.vm.Continuation.run()+272                                                                        0
+           0.00%    0.00%  100.00%    0.00%    0.00%                0x20     0       1      0x7e188bf42025         0         0         0        1         1  [.] boolean jdk.internal.vm.Continuation.yield0(jdk.internal.vm.ContinuationScope, jdk.internal.vm.Continuation)  [JIT] tid 475623  boolean jdk.internal.vm.Continuation.yield0(jdk.internal.vm.ContinuationScope, jdk.internal.vm.Continuation)+165   0
+
+  ----------------------------------------------------------------------
+     25        1        1        0        0        0          0xde06f100
+  ----------------------------------------------------------------------
+         100.00%    0.00%    0.00%    0.00%    0.00%                0x1c     0       1      0x7e188bf74a1c        31         0         0        1         1  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)  [JIT] tid 475623  void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)+3100   0
+           0.00%  100.00%    0.00%    0.00%    0.00%                0x30     0       1      0x7e188bf749d8         0        37         0        1         1  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)  [JIT] tid 475623  void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)+3032   0
+
+  ----------------------------------------------------------------------
+     26        2        0        0        0        0          0xde089e00
+  ----------------------------------------------------------------------
+          50.00%    0.00%    0.00%    0.00%    0.00%                 0xc     0       1      0x7e188bf74a1c       634         0         0        1         1  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)  [JIT] tid 475623  void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)+3100   0
+          50.00%    0.00%    0.00%    0.00%    0.00%                0x30     0       1      0x7e188bf749d8       264         0         0        1         1  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)  [JIT] tid 475623  void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)+3032   0
+
+  ----------------------------------------------------------------------
+     27        0        2        0        0        0          0xde09bd00
+  ----------------------------------------------------------------------
+           0.00%  100.00%    0.00%    0.00%    0.00%                0x28     0       1      0x7e188bf749d8         0        46         0        2         2  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)  [JIT] tid 475623  void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)+3032   0
+
+  ----------------------------------------------------------------------
+     28        0        2        0        0        0          0xde0a1540
+  ----------------------------------------------------------------------
+           0.00%  100.00%    0.00%    0.00%    0.00%                0x2c     0       1      0x7e188bf74a97         0        42         0        2         2  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)  [JIT] tid 475623  void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)+3223   0
+
+  ----------------------------------------------------------------------
+     29        2        0        0        0        0          0xde0a5280
+  ----------------------------------------------------------------------
+         100.00%    0.00%    0.00%    0.00%    0.00%                 0x4     0       1      0x7e188bf74a1c        37         0         0        2         2  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)  [JIT] tid 475623  void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)+3100   0
+
+  ----------------------------------------------------------------------
+     30        1        1        0        0        0          0xde199d80
+  ----------------------------------------------------------------------
+           0.00%  100.00%    0.00%    0.00%    0.00%                0x14     0       1      0x7e188bf74a97         0        77         0        1         1  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)  [JIT] tid 475623  void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)+3223   0
+         100.00%    0.00%    0.00%    0.00%    0.00%                0x18     0       1      0x7e188bf749d8       370         0         0        1         1  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)  [JIT] tid 475623  void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)+3032   0
+
+  ----------------------------------------------------------------------
+     31        1        1        0        0        0          0xde1cb900
+  ----------------------------------------------------------------------
+         100.00%    0.00%    0.00%    0.00%    0.00%                0x24     0       1      0x7e188bf74a97       369         0         0        1         1  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)  [JIT] tid 475623  void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)+3223   0
+           0.00%  100.00%    0.00%    0.00%    0.00%                0x28     0       1      0x7e188bf749d8         0        38         0        1         1  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)  [JIT] tid 475623  void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)+3032   0
+
+  ----------------------------------------------------------------------
+     32        1        1        0        0        0          0xde1fc280
+  ----------------------------------------------------------------------
+         100.00%    0.00%    0.00%    0.00%    0.00%                0x14     0       1      0x7e188bf74a1c        50         0         0        1         1  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)  [JIT] tid 475623  void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)+3100   0
+           0.00%  100.00%    0.00%    0.00%    0.00%                0x24     0       1      0x7e188bf74a97         0        48         0        1         1  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)  [JIT] tid 475623  void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)+3223   0
+
+  ----------------------------------------------------------------------
+     33        2        0        0        0        0          0xde225a80
+  ----------------------------------------------------------------------
+          50.00%    0.00%    0.00%    0.00%    0.00%                 0xc     0       1      0x7e188bf74a1c        33         0         0        1         1  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)  [JIT] tid 475623  void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)+3100   0
+          50.00%    0.00%    0.00%    0.00%    0.00%                0x30     0       1      0x7e188bf749d8       353         0         0        1         1  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)  [JIT] tid 475623  void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)+3032   0
+
+  ----------------------------------------------------------------------
+     34        1        1        0        0        0          0xde248340
+  ----------------------------------------------------------------------
+         100.00%  100.00%    0.00%    0.00%    0.00%                0x18     0       1      0x7e188bf749d8       339        41         0        2         2  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)  [JIT] tid 475623  void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)+3032   0
+
+  ----------------------------------------------------------------------
+     35        1        1        0        0        0          0xde287e00
+  ----------------------------------------------------------------------
+         100.00%  100.00%    0.00%    0.00%    0.00%                0x24     0       1      0x7e188bf74a97       322        48         0        2         2  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)  [JIT] tid 475623  void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)+3223   0
+
+  ----------------------------------------------------------------------
+     36        1        1        0        0        0          0xde296740
+  ----------------------------------------------------------------------
+         100.00%    0.00%    0.00%    0.00%    0.00%                0x10     0       1      0x7e188bf74a8f       346         0         0        1         1  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)  [JIT] tid 475623  void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)+3215   0
+           0.00%  100.00%    0.00%    0.00%    0.00%                0x14     0       1      0x7e188bf74a97         0        43         0        1         1  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)  [JIT] tid 475623  void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)+3223   0
+
+  ----------------------------------------------------------------------
+     37        0        2        0        0        0          0xde29b740
+  ----------------------------------------------------------------------
+           0.00%   50.00%    0.00%    0.00%    0.00%                0x14     0       1      0x7e188bf74a97         0        82         0        1         1  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)  [JIT] tid 475623  void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)+3223   0
+           0.00%   50.00%    0.00%    0.00%    0.00%                0x18     0       1      0x7e188bf749d8         0        41         0        1         1  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)  [JIT] tid 475623  void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)+3032   0
+
+  ----------------------------------------------------------------------
+     38        1        1        0        0        0          0xde2c5f80
+  ----------------------------------------------------------------------
+         100.00%    0.00%    0.00%    0.00%    0.00%                 0x0     0       1      0x7e188bf749d8       454         0         0        1         1  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)  [JIT] tid 475623  void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)+3032   0
+           0.00%  100.00%    0.00%    0.00%    0.00%                0x38     0       1      0x7e188bf749d8         0        53         0        1         1  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)  [JIT] tid 475623  void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)+3032   0
+
+  ----------------------------------------------------------------------
+     39        2        0        0        0        0          0xde2d50c0
+  ----------------------------------------------------------------------
+          50.00%    0.00%    0.00%    0.00%    0.00%                 0x0     0       1      0x7e188bf749d8       350         0         0        1         1  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)  [JIT] tid 475623  void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)+3032   0
+          50.00%    0.00%    0.00%    0.00%    0.00%                0x34     0       1      0x7e188bf74a97       337         0         0        1         1  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)  [JIT] tid 475623  void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)+3223   0
+
+  ----------------------------------------------------------------------
+     40        2        0        0        0        0          0xde3a6f00
+  ----------------------------------------------------------------------
+         100.00%    0.00%    0.00%    0.00%    0.00%                0x28     0       1      0x7e188bf749d8       360         0         0        2         2  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)  [JIT] tid 475623  void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)+3032   0
+
+  ----------------------------------------------------------------------
+     41        2        0        0        0        0          0xde524400
+  ----------------------------------------------------------------------
+         100.00%    0.00%    0.00%    0.00%    0.00%                0x38     0       1      0x7e188bf749d8       154         0         0        2         2  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)  [JIT] tid 475623  void io.github.pderop.looma.impl.ActorCell.runEnvelope(io.github.pderop.looma.impl.Envelope)+3032   0
+
+  ----------------------------------------------------------------------
+     42        2        0        0        0        0          0xde557e00
+  ----------------------------------------------------------------------
+          50.00%    0.00%    0.00%    0.00%    0.00%                 0x0     0       1      0x7e188bf87f69       392         0         0        4         3  [.] void java.util.concurrent.ForkJoinPool.runWorker(java.util.concurrent.ForkJoinPool$WorkQueue)      [JIT] tid 475623  void java.util.concurrent.ForkJoinPool.runWorker(java.util.concurrent.ForkJoinPool$WorkQueue)+873      0
+          50.00%    0.00%    0.00%    0.00%    0.00%                 0x0     0       1      0x7e188bf880a7       426         0        38        4         3  [.] void java.util.concurrent.ForkJoinPool.runWorker(java.util.concurrent.ForkJoinPool$WorkQueue)      [JIT] tid 475623  void java.util.concurrent.ForkJoinPool.runWorker(java.util.concurrent.ForkJoinPool$WorkQueue)+1191     0
+
+  ----------------------------------------------------------------------
+     43        0        2        1        0        4          0xde557e80
+  ----------------------------------------------------------------------
+           0.00%  100.00%    0.00%    0.00%    0.00%                0x14     0       1      0x7e188bfa3c00         0        90         0        2         2  [.] int java.util.concurrent.ForkJoinPool.awaitWork(java.util.concurrent.ForkJoinPool$WorkQueue, int)  [JIT] tid 475623  int java.util.concurrent.ForkJoinPool.awaitWork(java.util.concurrent.ForkJoinPool$WorkQueue, int)+384   0
+           0.00%    0.00%    0.00%    0.00%  100.00%                0x14     0       1      0x7e188bf797e4         0         0         0        4         3  [.] void java.util.concurrent.ForkJoinPool.signalWork()                                                [JIT] tid 475623  void java.util.concurrent.ForkJoinPool.signalWork()+228                                                 0
+           0.00%    0.00%  100.00%    0.00%    0.00%                0x14     0       1      0x7e188bf8863e         0         0         0        1         1  [.] void java.util.concurrent.ForkJoinPool.runWorker(java.util.concurrent.ForkJoinPool$WorkQueue)      [JIT] tid 475623  void java.util.concurrent.ForkJoinPool.runWorker(java.util.concurrent.ForkJoinPool$WorkQueue)+2622      0
+
+  ----------------------------------------------------------------------
+     44        0        2        0        0        0          0xde567880
+  ----------------------------------------------------------------------
+           0.00%  100.00%    0.00%    0.00%    0.00%                0x28     0       1      0x7e188bf590c9         0        86         0        2         2  [.] java.lang.Object java.util.concurrent.ConcurrentHashMap.putVal(java.lang.Object, java.lang.Object, boolean)  [JIT] tid 475623  java.lang.Object java.util.concurrent.ConcurrentHashMap.putVal(java.lang.Object, java.lang.Object, boolean)+1737   0
+
+  ----------------------------------------------------------------------
+     45        1        1        5        0        4          0xde6afc00
+  ----------------------------------------------------------------------
+         100.00%  100.00%    0.00%    0.00%    0.00%                 0xc     0       1      0x7e188bfa3c00       369        92         0        2         2  [.] int java.util.concurrent.ForkJoinPool.awaitWork(java.util.concurrent.ForkJoinPool$WorkQueue, int)  [JIT] tid 475623  int java.util.concurrent.ForkJoinPool.awaitWork(java.util.concurrent.ForkJoinPool$WorkQueue, int)+384   0
+           0.00%    0.00%    0.00%    0.00%  100.00%                 0xc     0       1      0x7e188bf797e4         0         0         0        4         3  [.] void java.util.concurrent.ForkJoinPool.signalWork()                                                [JIT] tid 475623  void java.util.concurrent.ForkJoinPool.signalWork()+228                                                 0
+           0.00%    0.00%   20.00%    0.00%    0.00%                 0xc     0       1      0x7e188bf87e29         0         0         0        1         1  [.] void java.util.concurrent.ForkJoinPool.runWorker(java.util.concurrent.ForkJoinPool$WorkQueue)      [JIT] tid 475623  void java.util.concurrent.ForkJoinPool.runWorker(java.util.concurrent.ForkJoinPool$WorkQueue)+553       0
+           0.00%    0.00%   20.00%    0.00%    0.00%                 0xc     0       1      0x7e188bf884c6         0         0         0        1         1  [.] void java.util.concurrent.ForkJoinPool.runWorker(java.util.concurrent.ForkJoinPool$WorkQueue)      [JIT] tid 475623  void java.util.concurrent.ForkJoinPool.runWorker(java.util.concurrent.ForkJoinPool$WorkQueue)+2246      0
+           0.00%    0.00%   60.00%    0.00%    0.00%                 0xc     0       1      0x7e188bf8863e         0         0         0        3         2  [.] void java.util.concurrent.ForkJoinPool.runWorker(java.util.concurrent.ForkJoinPool$WorkQueue)      [JIT] tid 475623  void java.util.concurrent.ForkJoinPool.runWorker(java.util.concurrent.ForkJoinPool$WorkQueue)+2622      0
+           0.00%    0.00%    0.00%    0.00%    0.00%                0x1c     0       1      0x7e188bfa3c22         0         0         0        0         2  [.] int java.util.concurrent.ForkJoinPool.awaitWork(java.util.concurrent.ForkJoinPool$WorkQueue, int)  [JIT] tid 475623  int java.util.concurrent.ForkJoinPool.awaitWork(java.util.concurrent.ForkJoinPool$WorkQueue, int)+418   0
+
+  ----------------------------------------------------------------------
+     46        1        1        1        0        3          0xde6dbd40
+  ----------------------------------------------------------------------
+         100.00%  100.00%    0.00%    0.00%    0.00%                0x14     0       1      0x7e188bfa3c00       369        86         0        2         2  [.] int java.util.concurrent.ForkJoinPool.awaitWork(java.util.concurrent.ForkJoinPool$WorkQueue, int)  [JIT] tid 475623  int java.util.concurrent.ForkJoinPool.awaitWork(java.util.concurrent.ForkJoinPool$WorkQueue, int)+384   0
+           0.00%    0.00%    0.00%    0.00%  100.00%                0x14     0       1      0x7e188bf797e4         0         0         0        3         2  [.] void java.util.concurrent.ForkJoinPool.signalWork()                                                [JIT] tid 475623  void java.util.concurrent.ForkJoinPool.signalWork()+228                                                 0
+           0.00%    0.00%  100.00%    0.00%    0.00%                0x18     0       1      0x7e188bf884b5         0         0         0        1         1  [.] void java.util.concurrent.ForkJoinPool.runWorker(java.util.concurrent.ForkJoinPool$WorkQueue)      [JIT] tid 475623  void java.util.concurrent.ForkJoinPool.runWorker(java.util.concurrent.ForkJoinPool$WorkQueue)+2229      0
+           0.00%    0.00%    0.00%    0.00%    0.00%                0x24     0       1      0x7e188bfa3c22         0         0         0        0         1  [.] int java.util.concurrent.ForkJoinPool.awaitWork(java.util.concurrent.ForkJoinPool$WorkQueue, int)  [JIT] tid 475623  int java.util.concurrent.ForkJoinPool.awaitWork(java.util.concurrent.ForkJoinPool$WorkQueue, int)+418   0
+
+  ----------------------------------------------------------------------
+     47        2        0        1        0        1          0xde6dbe40
+  ----------------------------------------------------------------------
+           0.00%    0.00%  100.00%    0.00%  100.00%                 0x8     0       1      0x7e188bf375d1         0         0         0        2         2  [.] void jdk.internal.vm.Continuation.run()                                                        [JIT] tid 475623  void jdk.internal.vm.Continuation.run()+337                                                          0
+         100.00%    0.00%    0.00%    0.00%    0.00%                0x38     0       1      0x7e188bf880a7       382         0       234        4         5  [.] void java.util.concurrent.ForkJoinPool.runWorker(java.util.concurrent.ForkJoinPool$WorkQueue)  [JIT] tid 475623  void java.util.concurrent.ForkJoinPool.runWorker(java.util.concurrent.ForkJoinPool$WorkQueue)+1191   0
+
+  ----------------------------------------------------------------------
+     48        1        1        0        0        0          0xde6e6e00
+  ----------------------------------------------------------------------
+         100.00%    0.00%    0.00%    0.00%    0.00%                 0x8     0       1      0x7e188bf87dc7        76         0         0        4         4  [.] void java.util.concurrent.ForkJoinPool.runWorker(java.util.concurrent.ForkJoinPool$WorkQueue)  [JIT] tid 475623  void java.util.concurrent.ForkJoinPool.runWorker(java.util.concurrent.ForkJoinPool$WorkQueue)+455    0
+           0.00%  100.00%    0.00%    0.00%    0.00%                 0x8     0       1      0x7e188bf880a7         0        81       124        5         4  [.] void java.util.concurrent.ForkJoinPool.runWorker(java.util.concurrent.ForkJoinPool$WorkQueue)  [JIT] tid 475623  void java.util.concurrent.ForkJoinPool.runWorker(java.util.concurrent.ForkJoinPool$WorkQueue)+1191   0
+
+  ----------------------------------------------------------------------
+     49        1        1        0        0        0          0xde6e9300
+  ----------------------------------------------------------------------
+         100.00%  100.00%    0.00%    0.00%    0.00%                 0x8     0       1      0x7e188bf880a7       400       379       130        6         5  [.] void java.util.concurrent.ForkJoinPool.runWorker(java.util.concurrent.ForkJoinPool$WorkQueue)  [JIT] tid 475623  void java.util.concurrent.ForkJoinPool.runWorker(java.util.concurrent.ForkJoinPool$WorkQueue)+1191   0
+
+  ----------------------------------------------------------------------
+     50        0        2        1        0        3          0xde6eaf40
+  ----------------------------------------------------------------------
+           0.00%   50.00%    0.00%    0.00%    0.00%                0x1c     0       1      0x7e188bf87d7c         0         8         0       19         9  [.] void java.util.concurrent.ForkJoinPool.runWorker(java.util.concurrent.ForkJoinPool$WorkQueue)      [JIT] tid 475623  void java.util.concurrent.ForkJoinPool.runWorker(java.util.concurrent.ForkJoinPool$WorkQueue)+380       0
+           0.00%   50.00%    0.00%    0.00%    0.00%                0x1c     0       1      0x7e188bfa3c00         0        87         0        1         1  [.] int java.util.concurrent.ForkJoinPool.awaitWork(java.util.concurrent.ForkJoinPool$WorkQueue, int)  [JIT] tid 475623  int java.util.concurrent.ForkJoinPool.awaitWork(java.util.concurrent.ForkJoinPool$WorkQueue, int)+384   0
+           0.00%    0.00%    0.00%    0.00%   66.67%                0x1c     0       1      0x7e188bf797e4         0         0         0        2         2  [.] void java.util.concurrent.ForkJoinPool.signalWork()                                                [JIT] tid 475623  void java.util.concurrent.ForkJoinPool.signalWork()+228                                                 0
+           0.00%    0.00%    0.00%    0.00%   33.33%                0x2c     0       1      0x7e188bfa3b5a         0         0         0        1         1  [.] int java.util.concurrent.ForkJoinPool.awaitWork(java.util.concurrent.ForkJoinPool$WorkQueue, int)  [JIT] tid 475623  int java.util.concurrent.ForkJoinPool.awaitWork(java.util.concurrent.ForkJoinPool$WorkQueue, int)+218   0
+           0.00%    0.00%  100.00%    0.00%    0.00%                0x2c     0       1      0x7e188bfa3c22         0         0         0        1         1  [.] int java.util.concurrent.ForkJoinPool.awaitWork(java.util.concurrent.ForkJoinPool$WorkQueue, int)  [JIT] tid 475623  int java.util.concurrent.ForkJoinPool.awaitWork(java.util.concurrent.ForkJoinPool$WorkQueue, int)+418   0
+
+  ----------------------------------------------------------------------
+     51        2        0        0        0        0          0xde6f1d00
+  ----------------------------------------------------------------------
+         100.00%    0.00%    0.00%    0.00%    0.00%                 0x0     0       1      0x7e188bf9e246       376         0         0        3         3  [.] void io.github.pderop.looma.impl.ActorRuntime.workFinished()                                  [JIT] tid 475623  void io.github.pderop.looma.impl.ActorRuntime.workFinished()+70                                    0
+
+  ----------------------------------------------------------------------
+     52        2        0        0        0        1          0xffa57c00
+  ----------------------------------------------------------------------
+          50.00%    0.00%    0.00%    0.00%    0.00%                 0x0     0       1      0x7e18a1888040       376         0         0        1         1  [.] long* Thaw<Config<(oop_kind)0, G1BarrierSet> >::thaw_fast<false>(stackChunkOopDesc*)  libjvm.so         long* Thaw<Config<(oop_kind)0, G1BarrierSet> >::thaw_fast<false>(stackChunkOopDesc*)+128   0
+          50.00%    0.00%    0.00%    0.00%    0.00%                 0x0     0       1      0x7e18a1888045       292         0         0        1         1  [.] long* Thaw<Config<(oop_kind)0, G1BarrierSet> >::thaw_fast<false>(stackChunkOopDesc*)  libjvm.so         long* Thaw<Config<(oop_kind)0, G1BarrierSet> >::thaw_fast<false>(stackChunkOopDesc*)+133   0
+           0.00%    0.00%    0.00%    0.00%  100.00%                 0x4     0       1      0x7e18a1888053         0         0         0        1         1  [.] long* Thaw<Config<(oop_kind)0, G1BarrierSet> >::thaw_fast<false>(stackChunkOopDesc*)  libjvm.so         long* Thaw<Config<(oop_kind)0, G1BarrierSet> >::thaw_fast<false>(stackChunkOopDesc*)+147   0
+
+  ----------------------------------------------------------------------
+     53        1        1        1        0        0      0x7e1810001600
+  ----------------------------------------------------------------------
+           0.00%  100.00%    0.00%    0.00%    0.00%                0x28     0       1      0x7e18a2aa2f62         0        46         0        1         1  [.] pthread_cond_wait      libc.so.6  pthread_cond_wait+50       0
+         100.00%    0.00%    0.00%    0.00%    0.00%                0x30     0       1      0x7e18a2aa2b88        11         0         0        4         4  [.] pthread_cond_signal    libc.so.6  pthread_cond_signal+328    0
+           0.00%    0.00%  100.00%    0.00%    0.00%                0x30     0       1      0x7e18a2aa2b8f         0         0         0        1         1  [.] pthread_cond_signal    libc.so.6  pthread_cond_signal+335    0
+
+  ----------------------------------------------------------------------
+     54        2        0        2        0        0      0x7e1814001600
+  ----------------------------------------------------------------------
+          50.00%    0.00%    0.00%    0.00%    0.00%                 0x8     0       1      0x7e18a2aa76dc       112         0         0        1         1  [.] pthread_mutex_lock    libc.so.6         pthread_mutex_lock+60     0
+          50.00%    0.00%    0.00%    0.00%    0.00%                0x10     0       1      0x7e18a2aa9093       527         0         0        1         1  [.] pthread_mutex_unlock  libc.so.6         pthread_mutex_unlock+35   0
+           0.00%    0.00%  100.00%    0.00%    0.00%                0x30     0       1      0x7e18a2aa2b8f         0         0         0        2         2  [.] pthread_cond_signal   libc.so.6         pthread_cond_signal+335   0
+
+  ----------------------------------------------------------------------
+     55        1        1        0        0        0      0x7e1814001640
+  ----------------------------------------------------------------------
+           0.00%  100.00%    0.00%    0.00%    0.00%                 0x0     0       1      0x7e18a2aa2bc5         0       194         0        1         1  [.] pthread_cond_signal  libc.so.6  pthread_cond_signal+389   0
+         100.00%    0.00%    0.00%    0.00%    0.00%                 0x8     0       1      0x7e18a2aa2fed       351         0         0        1         1  [.] pthread_cond_wait    libc.so.6  pthread_cond_wait+189     0
+
+  ----------------------------------------------------------------------
+     56        1        1        1        0        0      0x7e1818001600
+  ----------------------------------------------------------------------
+           0.00%  100.00%    0.00%    0.00%    0.00%                 0x0     0       1      0x7e18a2aa76d6         0       152         0        1         1  [.] pthread_mutex_lock   libc.so.6         pthread_mutex_lock+54     0
+         100.00%    0.00%    0.00%    0.00%    0.00%                 0x8     0       1      0x7e18a2aa693f       343         0         0        1         1  [.] 0x00000000000a693f   libc.so.6         libc.so.6[a693f]          0
+           0.00%    0.00%  100.00%    0.00%    0.00%                0x30     0       1      0x7e18a2aa2b8f         0         0         0        1         1  [.] pthread_cond_signal  libc.so.6         pthread_cond_signal+335   0
+
+  ----------------------------------------------------------------------
+     57        0        2        4        0        0      0x7e181effe740
+  ----------------------------------------------------------------------
+           0.00%  100.00%    0.00%    0.00%    0.00%                 0x8     0       1      0x7e18a2aac802         0        84         3       35        10  [.] 0x00000000000ac802                                   libc.so.6         libc.so.6[ac802]                                          0
+           0.00%    0.00%   25.00%    0.00%    0.00%                0x10     0       1      0x7e18a2aac7fb         0         0         0        1         1  [.] 0x00000000000ac7fb                                   libc.so.6         libc.so.6[ac7fb]                                          0
+           0.00%    0.00%   50.00%    0.00%    0.00%                0x30     0       1      0x7e18a2aa0344         0         0         0        2         2  [.] 0x00000000000a0344                                   libc.so.6         libc.so.6[a0344]                                          0
+           0.00%    0.00%   25.00%    0.00%    0.00%                0x38     0       1      0x7e188bf79813         0         0         0        1         1  [.] void java.util.concurrent.ForkJoinPool.signalWork()  [JIT] tid 475623  void java.util.concurrent.ForkJoinPool.signalWork()+275   0
+
+  ----------------------------------------------------------------------
+     58        1        1        1        0        1      0x7e189c454c40
+  ----------------------------------------------------------------------
+           0.00%  100.00%    0.00%    0.00%    0.00%                0x18     0       1      0x7e18a1fb0c7b         0        85         0        1         1  [.] Parker::unpark()          libjvm.so         Parker::unpark()+27            0
+           0.00%    0.00%  100.00%    0.00%  100.00%                0x1c     0       1      0x7e18a1fb0a48         0         0         0        2         2  [.] Parker::park(bool, long)  libjvm.so         Parker::park(bool, long)+248   0
+         100.00%    0.00%    0.00%    0.00%    0.00%                0x30     0       1      0x7e18a2aa6914       363         0         0        1         1  [.] 0x00000000000a6914        libc.so.6         libc.so.6[a6914]               0

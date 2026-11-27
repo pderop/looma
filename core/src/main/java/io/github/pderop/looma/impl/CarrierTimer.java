@@ -67,10 +67,13 @@ final class CarrierTimer {
 	private volatile Thread wheelThread;
 	/**
 	 * The mailbox thread that bound this carrier last, or null. A mailbox thread
-	 * binds it for its whole run, only on a scheduler that keeps mailbox threads on
-	 * their carrier, and only once the wheel of that carrier has started. Only
-	 * mailbox threads of this carrier write it, and they run on one OS thread. Any
-	 * thread may read it, to compare it to itself: only the mailbox thread that
+	 * binds it when it starts, only on a scheduler that keeps mailbox threads on
+	 * their carrier, and only once the wheel of that carrier has started. A mailbox
+	 * thread lives as long as its actor: an actor started before the wheel never
+	 * binds it, and only the last thread started keeps the binding. The others take
+	 * the queues, which is correct, only slower. No scheduler turns this on today.
+	 * Only mailbox threads of this carrier write it, and they run on one OS thread.
+	 * Any thread may read it, to compare it to itself: only the mailbox thread that
 	 * wrote it can match, never a forked thread. When two mailbox threads
 	 * interleave, the first one no longer matches, and takes the queues.
 	 */

@@ -41,8 +41,8 @@ there are, a multiple of the carriers; one per carrier by default.
 ## What a request does
 
 One container per carrier by default, a pool of actors: `containers.forKey(sid)` sends a session
-always to the same one. Its two servlets and its fraud detector are its child actors, with its home carrier:
-under `affine(true)`, they stay there. Each servlet is a `ServletActor` that holds a
+always to the same one. Its two servlets and its fraud detector are its child actors, with its home
+carrier. Each servlet is a `ServletActor` that holds a
 `ProfileServlet` or a `CartServlet`: the sessions and the page. A wrong path gets a 404, a wrong
 method a 405.
 
@@ -132,7 +132,7 @@ One server JVM per run, under taskset on the carrier CPUs:
    a. the containers open their backend connections
    b. the client threads move to the client CPUs
    c. 10 seconds of warm-up, thrown away: the rate goes up from a tenth of --rate to --rate
-      (150,000)
+      (150,000), then stays until the JIT is quiet (at most 60 s more)
    d. 20 seconds measured, then up to 5 s for the last answers, then the report
 4. stop the backend
 ```
@@ -150,15 +150,15 @@ than the message before.
 scripts/bench-servlet.sh                               # this one
 scripts/bench-servlet.sh --step 10000                  # smaller steps in the ramp
 scripts/bench-servlet.sh --connections 64
-scripts/bench-servlet.sh --schedulers mpsc-affine-pinned,mpsc,jdk
-scripts/bench-servlet.sh --hot-carrier 50              # a skewed load: the actors that start on carrier 0 get half the requests
+scripts/bench-servlet.sh --schedulers mpsc
+scripts/bench-servlet.sh --hot-carrier 50              # a skewed load: the actors placed on carrier 0 get half the requests
 scripts/bench-servlet.sh --containers 20 --hot-carrier 50 # 2 containers per carrier
 ```
 
 Under JMH, with the backend of `scripts/jmh-servlet-start-backend.sh`:
 
 ```bash
-scripts/jmh-servlet.sh --schedulers mpsc-affine-pinned,mpsc,jdk
+scripts/jmh-servlet.sh --schedulers mpsc
 scripts/jmh-servlet.sh -- -p fraudKiB=128 -p fraudFeatures=32   # a smaller table, fewer records
 ```
 

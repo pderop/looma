@@ -25,14 +25,8 @@ import io.github.pderop.looma.Message;
 /**
  * The quick start of the README: one actor, a {@code tell}, an {@code ask} and
  * a delayed {@code tell}. With no argument, it runs on the JDK's scheduler, on
- * a stock JDK 25. The argument picks two MPSC carriers instead, on a Loom JDK
- * of the README:
- * <ul>
- * <li>{@code mpsc}: no pin and no affinity. It runs on the JDK without
- * {@code Thread.Affinity}, and on the one with it.
- * <li>{@code mpsc-affine-pinned}: each actor stays on its carrier, and each
- * carrier is pinned to one CPU. It needs the JDK with {@code Thread.Affinity}.
- * </ul>
+ * a stock JDK 25. The argument {@code mpsc} picks two MPSC carriers instead, on
+ * the Loom JDK of the README.
  */
 public class QuickStart {
 
@@ -64,10 +58,7 @@ public class QuickStart {
 			switch (args[0]) {
 				// Needs a Loom JDK with the MPSC scheduler.
 				case "mpsc" -> builder.carriers(Carriers.mpsc(2));
-				// Also needs Thread.Affinity.
-				case "mpsc-affine-pinned" -> builder.carriers(Carriers.mpsc(2).affine(true).pinned(true));
-				default -> throw new IllegalArgumentException(
-						"the argument must be mpsc or mpsc-affine-pinned, not '" + args[0] + "'");
+				default -> throw new IllegalArgumentException("the argument must be mpsc, not '" + args[0] + "'");
 			}
 		}
 		ActorSystem system = builder.build();

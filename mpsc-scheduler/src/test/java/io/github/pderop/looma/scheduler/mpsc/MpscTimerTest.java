@@ -13,10 +13,17 @@
  */
 package io.github.pderop.looma.scheduler.mpsc;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicIntegerArray;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
 
@@ -28,11 +35,8 @@ import io.github.pderop.looma.SpawnOptions;
 import io.github.pderop.looma.TimerTest;
 import io.github.pderop.looma.impl.TimerProbe;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * Runs the shared {@link TimerTest} suite against the MPSC scheduler, chosen by
@@ -52,63 +56,9 @@ class MpscTimerTest extends TimerTest {
 	}
 
 	/**
-	 * The wheel of the target's carrier sends the message, and the actor handles it
-	 * on that same home carrier: the carrier of a message told at once.
-	 */
-	@Test
-	void aDelayedMessageIsProcessedOnTheTargetsHomeCarrier() throws Exception {
-		assumeTrue(system().scheduler().mailboxThreadsStayOnCarrier(), "needs Thread.Affinity");
-		int carriers = system().carrierCount();
-		List<CompletableFuture<int[]>> results = new ArrayList<>();
-		for (int c = 0; c < carriers; c++) {
-			CompletableFuture<int[]> result = new CompletableFuture<>();
-			results.add(result);
-			int[] now = {-1};
-			ActorRef ref = system().spawn("home-" + c, () -> (message, sender, context) -> {
-				if (now[0] == -1) {
-					now[0] = MpscPool.currentCarrier();
-				} else {
-					result.complete(
-							new int[]{now[0], MpscPool.currentCarrier(), system().homeCarrierIdOf(context.self())});
-				}
-			}, SpawnOptions.placedOn(Placement.carrier(c)));
-			ref.tell(new Ping());
-			ref.tell(new Ping(), 20, TimeUnit.MILLISECONDS);
-		}
-
-		for (int c = 0; c < carriers; c++) {
-			int[] ran = results.get(c).get(10, TimeUnit.SECONDS);
-			assertEquals(c, ran[2]);
-			assertTrue(ran[0] >= 0, "not on an MPSC carrier");
-			assertEquals(ran[0], ran[1], "handled away from the home carrier");
-		}
-	}
-
-	/**
-	 * Once the wheel of its carrier runs, an actor that arms a timer on itself and
-	 * cancels it sees the wheel hold it, then empty right away: the timer never
-	 * went through a queue.
-	 */
-	@Test
-	void armAndCancelOnSelfTouchTheWheelDirectly() throws Exception {
-		assumeTrue(system().scheduler().mailboxThreadsStayOnCarrier(), "needs Thread.Affinity");
-		startWheelOfCarrierZero();
-		CompletableFuture<int[]> counts = new CompletableFuture<>();
-		ActorRef ref = system().spawn("direct", () -> (message, sender, context) -> {
-			var future = context.self().tell(new Ping(), 30, TimeUnit.SECONDS);
-			int armed = TimerProbe.pendingTimers(system());
-			future.cancel(false);
-			counts.complete(new int[]{armed, TimerProbe.pendingTimers(system())});
-		}, SpawnOptions.placedOn(Placement.carrier(0)));
-		ref.tell(new Ping());
-
-		assertArrayEquals(new int[]{1, 0}, counts.get(10, TimeUnit.SECONDS));
-	}
-
-	/**
 	 * Two systems in one JVM. An actor of the first one, whose wheel runs, arms a
 	 * timer on a pool of the second one: the timer goes to a wheel of the second
-	 * system, never into the wheel the actor has marked.
+	 * system, never into a wheel of the first.
 	 */
 	@Test
 	void aPoolTimerOfAnotherSystemStaysInThatSystem() throws Exception {
@@ -133,35 +83,87 @@ class MpscTimerTest extends TimerTest {
 	}
 
 	/**
-	 * An actor whose wheel runs arms a timer on a pool of its own system: the timer
-	 * goes straight into the wheel of its carrier, no queue.
+	 * Actors arm and cancel delayed tells to themselves and to a peer, while the
+	 * wheels fire. Each batch of arms is one mailbox thread: an actor asks for its
+	 * next batch with a delayed tell. At the end no timer is left, no cancelled
+	 * timer was delivered, every other timer was delivered exactly once, and no
+	 * mailbox thread bound a wheel: every arm went through a queue.
 	 */
 	@Test
-	void aPoolTimerOfAnActorGoesStraightIntoItsWheel() throws Exception {
-		assumeTrue(system().scheduler().mailboxThreadsStayOnCarrier(), "needs Thread.Affinity");
-		startWheelOfCarrierZero();
-		ActorRef pool = system().spawn("pool", () -> (message, sender, context) -> {
-		}, SpawnOptions.pooled(2));
-		CompletableFuture<Integer> afterArm = new CompletableFuture<>();
-		ActorRef caller = system().spawn("caller", () -> (message, sender, context) -> {
-			pool.tell(new Ping(), 30, TimeUnit.SECONDS);
-			afterArm.complete(TimerProbe.pendingTimers(system()));
-		}, SpawnOptions.placedOn(Placement.carrier(0)));
-		caller.tell(new Ping());
-
-		assertEquals(1, afterArm.get(10, TimeUnit.SECONDS));
+	void timersAreDeliveredOnceThroughTheQueues() throws Exception {
+		ActorSystem stressed = ActorSystem.builder().timerTick(Duration.ofMillis(2)).build();
+		try {
+			runStress(stressed);
+		} finally {
+			stressed.shutdown();
+			assertTrue(stressed.awaitTermination(10, TimeUnit.SECONDS));
+		}
 	}
 
-	/** A mailbox thread on a carrier whose wheel never started binds nothing. */
-	@Test
-	void aCarrierWithoutTimersBindsNothing() throws Exception {
-		CompletableFuture<Boolean> bound = new CompletableFuture<>();
-		ActorRef ref = system().spawn("plain",
-				() -> (message, sender, context) -> bound.complete(TimerProbe.mailboxThreadBindsItsCarrier(context)),
-				SpawnOptions.placedOn(Placement.carrier(0)));
-		ref.tell(new Ping());
+	private static final int ACTORS = 8;
 
-		assertFalse(bound.get(10, TimeUnit.SECONDS));
+	private static final int ARMS_PER_KICK = 50;
+
+	private static final long RUN_MILLIS = 1_500;
+
+	private static final int MAX_TIMERS = 2_000_000;
+
+	private void runStress(ActorSystem stressed) throws Exception {
+		AtomicInteger nextId = new AtomicInteger();
+		// 1 when cancel returned true for the timer.
+		AtomicIntegerArray cancelled = new AtomicIntegerArray(MAX_TIMERS);
+		AtomicIntegerArray deliveries = new AtomicIntegerArray(MAX_TIMERS);
+		AtomicInteger boundBatches = new AtomicInteger();
+		CountDownLatch finished = new CountDownLatch(ACTORS);
+		long endNanos = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(RUN_MILLIS);
+
+		List<ActorRef> actors = new ArrayList<>();
+		for (int i = 0; i < ACTORS; i++) {
+			int peer = (i + 1) % ACTORS;
+			actors.add(stressed.spawn("a-" + i, () -> (message, sender, context) -> {
+				if (message instanceof Tag tag) {
+					deliveries.incrementAndGet(tag.id());
+					return;
+				}
+				if (TimerProbe.mailboxThreadBindsItsCarrier(context)) {
+					boundBatches.incrementAndGet();
+				}
+				ThreadLocalRandom random = ThreadLocalRandom.current();
+				for (int k = 0; k < ARMS_PER_KICK; k++) {
+					ActorRef target = k % 2 == 0 ? context.self() : actors.get(peer);
+					int id = nextId.getAndIncrement();
+					ScheduledFuture<?> timer = target.tell(new Tag(id), random.nextInt(0, 20), TimeUnit.MILLISECONDS);
+					if (random.nextInt(3) != 0 && timer.cancel(false)) {
+						cancelled.set(id, 1);
+					}
+				}
+				if (System.nanoTime() < endNanos && nextId.get() < MAX_TIMERS - ACTORS * ARMS_PER_KICK) {
+					context.self().tell(new Kick(), 0, TimeUnit.MILLISECONDS);
+				} else {
+					finished.countDown();
+				}
+			}));
+		}
+		actors.forEach(ref -> ref.tell(new Kick()));
+
+		assertTrue(finished.await(30, TimeUnit.SECONDS), "actors did not finish arming");
+		int armed = Math.min(nextId.get(), MAX_TIMERS);
+		int expected = IntStream.range(0, armed).map(id -> 1 - cancelled.get(id)).sum();
+		assertTrue(expected > 0, "no timer was left to fire");
+
+		long giveUp = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+		while (System.nanoTime() < giveUp && (IntStream.range(0, armed).map(deliveries::get).sum() < expected
+				|| TimerProbe.pendingTimers(stressed) != 0)) {
+			Thread.sleep(10);
+		}
+
+		assertEquals(0, boundBatches.get(), "a mailbox thread bound a wheel");
+		assertEquals(0, TimerProbe.pendingTimers(stressed), "timers left in the wheels");
+		for (int id = 0; id < armed; id++) {
+			int wanted = 1 - cancelled.get(id);
+			assertEquals(wanted, deliveries.get(id),
+					(wanted == 0 ? "cancelled timer delivered, id " : "timer not delivered once, id ") + id);
+		}
 	}
 
 	/**
@@ -177,5 +179,11 @@ class MpscTimerTest extends TimerTest {
 	}
 
 	private record Ping() implements Message {
+	}
+
+	private record Kick() implements Message {
+	}
+
+	private record Tag(int id) implements Message {
 	}
 }

@@ -8,14 +8,12 @@ common_usage() {
 	cat <<'USAGE'
 
 Options:
-  --schedulers <list>     mpsc, mpsc-affine, mpsc-pinned, mpsc-affine-pinned, jdk,
-                          jdk-pinned (needs one fork, and two warm-up iterations at least).
-                          Default: mpsc and jdk.
+  --schedulers <list>     mpsc, jdk. Default: both.
   --rates <list>          Requests per second, with commas.
   --profilers <list>      none, gc, comp, pauses, safepoints, perf, perfnorm, perfasm, perfc2c,
                           async, jfr. One JMH run each. jfr records the whole fork, warm-up
                           included. Default: none.
-  --cpus-carriers <list>  Default: 2-7,10-13.
+  --cpus-carriers <list>  Default: 3-12.
   --cpus-client <list>    One JMH thread per CPU. Default: 0,1,16,17.
   --connections <n>       The size of a pool of backend connections: one per group (user), one per
                           container (servlet). Default: 8. The pool benchmark has -p connections.
@@ -44,7 +42,7 @@ cd "$ROOT"
 SCHEDULERS=mpsc,jdk
 POOLS=${POOLS:-}
 PROFILERS=none
-CARRIER_LIST=2-7,10-13
+CARRIER_LIST=3-12
 CLIENT_LIST=0,1,16,17
 CONNECTIONS=
 WARMUP_ITERATIONS=4
@@ -115,27 +113,10 @@ for p in ${PROFILERS//,/ }; do
 done
 for s in ${SCHEDULERS//,/ }; do
 	case $s in
-		mpsc | mpsc-affine | mpsc-pinned | mpsc-affine-pinned | jdk | jdk-pinned) ;;
+		mpsc | jdk) ;;
 		*) die "unknown scheduler '$s'" ;;
 	esac
 done
-if [[ ,$SCHEDULERS, == *,jdk-pinned,* ]]; then
-	command -v taskset >/dev/null || die "jdk-pinned needs taskset"
-	[ "$WARMUP_ITERATIONS" -ge 2 ] || die "jdk-pinned needs two warm-up iterations at least"
-	# The workers are pinned in the first fork only. Two forks come from -f, or from a -p with
-	# several values.
-	prev=
-	for arg in "$@"; do
-		case $prev in
-			-f) [ "$arg" = 1 ] || die "jdk-pinned only pins one fork: use -f 1" ;;
-			-p) [[ $arg != *,* ]] || die "jdk-pinned only pins one fork: give -p one value ($arg)" ;;
-		esac
-		case $arg in
-			-f[0-9]*) [ "$arg" = -f1 ] || die "jdk-pinned only pins one fork: use -f 1" ;;
-		esac
-		prev=$arg
-	done
-fi
 for p in ${POOLS//,/ }; do
 	case $p in
 		lbd-lifo | abq | abq-fair | fair-lifo | fair-fifo) ;;
@@ -186,7 +167,6 @@ fi
 CARRIERS=$(expand_cpus "$CARRIER_LIST" | wc -l | tr -d " ")
 CLIENTS=$(expand_cpus "$CLIENT_LIST" | wc -l | tr -d " ")
 CARRIER_CPUS=($(expand_cpus "$CARRIER_LIST"))
-JCMD=$(dirname "$JAVA")/jcmd
 mkdir -p "$OUT"
 # The console is also kept in the output directory.
 exec > >(tee -a "$OUT/console.txt") 2>&1
@@ -244,28 +224,6 @@ show_steps() {
 	done
 }
 
-# jdk-pinned: each worker of the builtin scheduler, ForkJoinPool-<n>-worker-<k>, is pinned to the
-# k-th carrier CPU. The workers are found in a thread dump. A thread dump stops the JVM, so this
-# only runs during the warm-up. It starts when the first warm-up iteration ends.
-# pin_jdk_workers <log> <seconds of warm-up left>
-pin_jdk_workers() {
-	local log=$1 left=$2 pid end line pinned=()
-	until grep -qs '^STEP.*phase=warmup' "$log"; do sleep 0.1; done
-	pid=$(pgrep -nf org.openjdk.jmh.runner.ForkedMain) || return 0
-	end=$(($(date +%s) + left - 1))
-	while sleep 1 && [ "$(date +%s)" -lt "$end" ]; do
-		while read -r line; do
-			# '"ForkJoinPool-1-worker-3" #42 [30559] ...': the OS thread id is in the brackets.
-			[[ $line =~ ^\"ForkJoinPool-[0-9]+-worker-([0-9]+)\"\ \#[0-9]+\ \[([0-9]+)\] ]] || continue
-			# A worker numbered above the carriers replaces or helps another: left alone.
-			((BASH_REMATCH[1] <= ${#CARRIER_CPUS[@]})) || continue
-			taskset -p -c "${CARRIER_CPUS[BASH_REMATCH[1] - 1]}" \
-				"${BASH_REMATCH[2]}" >/dev/null 2>&1 && pinned[BASH_REMATCH[1]]=1
-		done < <("$JCMD" "$pid" Thread.print 2>/dev/null || true)
-	done
-	echo "  pinned ${#pinned[@]} of ${#CARRIER_CPUS[@]} workers"
-}
-
 # jmh <name> <profiler> <scheduler> <rate> <warm-up iterations> <warm-up s> <iterations> <s>: one
 # JMH run, its output in <name>.log.
 jmh() {
@@ -296,15 +254,9 @@ jmh() {
 	done
 	local env=()
 	[ "$prof" != perfasm ] || env=(env "LD_LIBRARY_PATH=$HSDIS_DIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}")
-	local pinner=
-	if [ "$scheduler" = jdk-pinned ]; then
-		rm -f "$OUT/$name.log"
-		pin_jdk_workers "$OUT/$name.log" $(((wi - 1) * w)) &
-		pinner=$!
-	fi
 	# shellcheck disable=SC2046 # the profiler options are words on purpose
 	${env[@]+"${env[@]}"} ${PIN[@]+"${PIN[@]}"} "$JAVA" ${host[@]+"${host[@]}"} -cp "$CP" org.openjdk.jmh.Main "$CLASS" \
-		-p scheduler="${scheduler/jdk-pinned/jdk}" -p rate="$rate" -p rampStep="$RAMP_STEP" -t "$CLIENTS" -wi "$wi" -w "${w}s" -i "$i" -r "${r}s" \
+		-p scheduler="$scheduler" -p rate="$rate" -p rampStep="$RAMP_STEP" -t "$CLIENTS" -wi "$wi" -w "${w}s" -i "$i" -r "${r}s" \
 		"${append[@]}" \
 		$(prof_args "$prof" "$OUT/$name") \
 		-rf json -rff "$OUT/$name.json" "$@" 2>&1 | tee "$OUT/$name.log" | show_steps || [ "$RAMP_STEP" != 0 ] ||
@@ -312,11 +264,6 @@ jmh() {
 	# A ramp ends with a failed fork: only a run with no step measured says that JMH failed.
 	[ "$RAMP_STEP" = 0 ] || grep -qs '^STEP.*phase=measure' "$OUT/$name.log" ||
 		echo "  $name: no step measured, see $name.log"
-	# A fork that dies early leaves the pinning waiting.
-	if [ -n "$pinner" ]; then
-		kill "$pinner" 2>/dev/null || true
-		wait "$pinner" 2>/dev/null || true
-	fi
 	grep '^STEP' "$OUT/$name.log" | sed "s/^STEP/STEP run=$name/" >>"$OUT/steps.txt" || true
 	grep '^TIMELINE' "$OUT/$name.log" | sed "s/^TIMELINE/TIMELINE run=$name/" >>"$OUT/timeline.txt" || true
 }

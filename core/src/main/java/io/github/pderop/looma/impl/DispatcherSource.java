@@ -66,9 +66,9 @@ interface DispatcherSource {
 
 	/**
 	 * Returns the timers a mailbox thread on this carrier publishes, or null when
-	 * the scheduler does not keep mailbox threads on their carrier. Only on a
-	 * carrier-affine scheduler may a mailbox thread use the wheel of its carrier
-	 * without the queues.
+	 * the scheduler does not keep mailbox threads on their carrier. Only then may a
+	 * mailbox thread use the wheel of its carrier without the queues. Neither
+	 * scheduler of this project does today.
 	 */
 	CarrierTimer mailboxThreadTimer(int carrierId);
 }

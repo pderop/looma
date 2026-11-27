@@ -22,17 +22,10 @@ import io.github.pderop.looma.spi.ActorScheduler;
  * The {@link ActorScheduler} view over the JDK's MPSC scheduler.
  *
  * <p>
- * With affinity ({@code affine(true)}), an actor's mailbox threads are created
- * with the affinity of its carrier: they run there, and are never stolen.
- * Without it (the default of {@code Carriers.mpsc(n)}), they have none: an
- * actor can run on any carrier, and an idle carrier may steal its thread. With
- * JVM flags alone, actors are affine. The threads an actor offloads never have
- * affinity: they start on the carrier that starts them, and an idle carrier may
- * steal them.
- *
- * <p>
- * On a JDK without {@code Thread.Affinity}, there is never affinity, and the
- * mailbox threads are kept alive: see {@link #keepMailboxThreadsAlive()}.
+ * Every thread of an actor is a plain virtual thread. The JDK decides where it
+ * runs: on the carrier that starts or wakes it, unless an idle carrier steals
+ * it. The index of a factory is ignored: the home carrier of an actor is only a
+ * label, which picks its timer wheel.
  *
  * <p>
  * This class owns nothing: the carriers belong to the JDK. {@link #close()}
@@ -40,95 +33,45 @@ import io.github.pderop.looma.spi.ActorScheduler;
  */
 final class MpscActorScheduler implements ActorScheduler {
 
-	private final MpscPool pool;
+	private final int count;
 
-	private final ThreadFactory[] mailboxThreadFactories;
+	private final ThreadFactory factory = Thread.ofVirtual().factory();
 
-	private final ThreadFactory offloadFactory = Thread.ofVirtual().factory();
-
-	private final boolean affinity;
-
-	/**
-	 * @throws IllegalStateException
-	 *             if {@code affinity} on a JDK without {@code Thread.Affinity}
-	 */
-	MpscActorScheduler(MpscPool pool, boolean affinity) {
-		if (affinity && !JdkAffinity.SUPPORTED) {
-			throw new IllegalStateException("this JDK has no Thread.Affinity: use Carriers.mpsc(n)");
-		}
-		this.pool = pool;
-		this.affinity = affinity;
-		this.mailboxThreadFactories = new ThreadFactory[pool.count()];
-		for (int i = 0; i < mailboxThreadFactories.length; i++) {
-			mailboxThreadFactories[i] = affinity
-					? JdkAffinity.withAffinity(Thread.ofVirtual(), pool.home(i)).factory()
-					: offloadFactory;
-		}
+	MpscActorScheduler(int count) {
+		this.count = count;
 	}
 
 	@Override
 	public int carrierCount() {
-		return mailboxThreadFactories.length;
+		return count;
 	}
 
 	@Override
 	public ThreadFactory vThreadFactory(int index) {
-		return offloadFactory;
-	}
-
-	@Override
-	public ThreadFactory mailboxThreadFactory(int index) {
-		return mailboxThreadFactories[index];
-	}
-
-	/**
-	 * Only with affinity. Without, the timers of an actor go through the queues.
-	 */
-	@Override
-	public boolean mailboxThreadsStayOnCarrier() {
-		return affinity;
-	}
-
-	/**
-	 * Only on a JDK without {@code Thread.Affinity}. A mailbox thread woken by a
-	 * tell keeps running where it is, or moves to the sender's carrier: the JDK
-	 * then sees the same thread again, not a new one each time.
-	 */
-	@Override
-	public boolean keepMailboxThreadsAlive() {
-		return !JdkAffinity.SUPPORTED;
+		return factory;
 	}
 
 	/**
 	 * {@inheritDoc}
 	 *
 	 * <p>
-	 * The carrier the calling thread runs on. For an actor's mailbox thread with
-	 * affinity, it is its home: it never moves.
+	 * The carrier the calling thread runs on now. A thread can move.
 	 */
 	@Override
 	public int currentCarrierId() {
 		return MpscPool.currentCarrier();
 	}
 
-	@Override
-	public ThreadFactory platformThreadFactory() {
-		return AllCpus.platform();
-	}
-
+	/** Always empty: Looma does not pin the carriers. */
 	@Override
 	public OptionalInt pinnedCpu() {
-		int cpu = LinuxCpus.pinnedCpu();
-		return cpu < 0 ? OptionalInt.empty() : OptionalInt.of(cpu);
+		return OptionalInt.empty();
 	}
 
+	/** Always empty: Looma does not read the topology. */
 	@Override
 	public OptionalInt clusterOf(int index) {
-		if (index < 0 || index >= mailboxThreadFactories.length) {
-			return OptionalInt.empty();
-		}
-		int cluster = pool.cluster(index);
-		return cluster < 0 ? OptionalInt.empty() : OptionalInt.of(cluster);
+		return OptionalInt.empty();
 	}
 
 	@Override

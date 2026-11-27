@@ -36,8 +36,8 @@ import io.github.pderop.looma.spi.MpscQueueFactory;
 /**
  * The one {@link ActorSystem} implementation this project ships: an actor
  * system whose placement comes entirely from an {@link ActorScheduler}, with
- * two possible schedulers behind that seam — the carrier-affine one
- * (discovered), and {@link JdkActorScheduler} when discovery finds nothing.
+ * two possible schedulers behind that seam — the MPSC one (discovered or
+ * installed), and {@link JdkActorScheduler} when discovery finds nothing.
  *
  * <p>
  * <b>Callers never name this class.</b> {@link ActorSystem#builder()} is the
@@ -89,7 +89,7 @@ public final class DefaultActorSystem implements ActorSystem {
 	/**
 	 * The scheduler this system's placement comes from, exposed on the
 	 * {@code ActorSystem} contract via {@link #scheduler()}: startup diagnostics,
-	 * pinning probes and affinity tests all need to reach it.
+	 * placement probes and tests all need to reach it.
 	 */
 	private final ActorScheduler scheduler;
 
@@ -130,8 +130,7 @@ public final class DefaultActorSystem implements ActorSystem {
 		for (int i = 0; i < dispatchers.length; i++) {
 			dispatchers[i] = new CarrierDispatcher(scheduler.vThreadFactory(i), scheduler.mailboxThreadFactory(i), i);
 		}
-		this.runtime = new ActorRuntime(new Dispatchers(), mpscQueueFactory, this::afterTermination,
-				scheduler.keepMailboxThreadsAlive());
+		this.runtime = new ActorRuntime(new Dispatchers(), mpscQueueFactory, this::afterTermination);
 		this.timers = IntStream.range(0, dispatchers.length)
 				.mapToObj(i -> new CarrierTimer(scheduler.mailboxThreadFactory(i), mpscQueueFactory.create(),
 						mpscQueueFactory.create(), timerTick.toNanos(), "looma-timer-" + i))

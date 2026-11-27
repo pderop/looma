@@ -1,0 +1,75 @@
+scheduler    io.github.pderop.looma.impl.JdkActorScheduler, Builtin[parallelism=10]
+poller mode  not set
+groups       10, 200000 users each (~16015 KiB), depth 256
+skew         none: each of the 10 groups (one per carrier) gets the same share of the requests
+load         150,000 req/s, 4 connection(s) on CPUs [0, 1, 16, 17]
+backend      127.0.0.1:8081, 8 connections per group
+window       10s warm-up, up to 60s more for the JIT, 20s measured
+
+jit          quiet after 2.0 s more: 10 ms of compiling over the last 2 s
+ramp         from 150,000 req/s, 20,000 more at each step; at each step 10s measured and 3s to go up to it
+
+step         150,000 req/s, 10s measured
+throughput   150,043 req/s
+cpu          64.52 us/req (9.68 cores busy) -- server: process minus clients
+client cpu   26.65 us/req (4.00 cores busy)
+migrations   4.4% of 46,908 sampled messages ran on another carrier than the one before
+backend cpu  0.71 CPUs busy
+latency      p50 751.1  p90 1500.2  p99 9576.4  p99.9 22724.6  max 32669.7 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         170,000 req/s, 10s measured
+throughput   169,971 req/s
+cpu          57.95 us/req (9.85 cores busy) -- server: process minus clients
+client cpu   23.53 us/req (4.00 cores busy)
+migrations   1.0% of 53,173 sampled messages ran on another carrier than the one before
+backend cpu  0.76 CPUs busy
+latency      p50 2392.1  p90 4255.7  p99 26591.2  p99.9 50757.6  max 59113.5 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         190,000 req/s, 10s measured
+throughput   190,037 req/s
+cpu          52.33 us/req (9.94 cores busy) -- server: process minus clients
+client cpu   21.04 us/req (4.00 cores busy)
+migrations   0.3% of 59,491 sampled messages ran on another carrier than the one before
+backend cpu  0.82 CPUs busy
+latency      p50 6537.2  p90 11411.5  p99 32260.1  p99.9 67698.7  max 87294.0 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+*** did not keep up with 190,000 req/s: sent 189,989 req/s, 81 dropped, 0 unanswered, 0 failed -- not a measurement ***
+
+retry        190,000 req/s, 1 of 1: not kept up with
+jit          quiet after 2.0 s more: 8 ms of compiling over the last 2 s
+
+step         190,000 req/s, 10s measured, retry 1 of 1
+throughput   190,162 req/s
+cpu          52.39 us/req (9.96 cores busy) -- server: process minus clients
+client cpu   21.03 us/req (4.00 cores busy)
+migrations   0.3% of 59,516 sampled messages ran on another carrier than the one before
+backend cpu  0.81 CPUs busy
+latency      p50 6709.2  p90 11247.6  p99 21692.4  p99.9 36569.1  max 44302.3 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         210,000 req/s, 10s measured
+throughput   202,938 req/s
+cpu          49.16 us/req (9.98 cores busy) -- server: process minus clients
+client cpu   19.71 us/req (4.00 cores busy)
+migrations   0.1% of 63,830 sampled messages ran on another carrier than the one before
+backend cpu  0.86 CPUs busy
+latency      p50 18432.0  p90 28459.0  p99 42401.8  p99.9 72155.1  max 85065.7 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+*** did not keep up with 210,000 req/s: sent 203,502 req/s, 65,379 dropped, 0 unanswered, 0 failed -- not a measurement ***
+
+retry        210,000 req/s, 1 of 1: not kept up with
+jit          quiet after 2.0 s more: 1 ms of compiling over the last 2 s
+
+step         210,000 req/s, 10s measured, retry 1 of 1
+throughput   202,924 req/s
+cpu          49.16 us/req (9.98 cores busy) -- server: process minus clients
+client cpu   19.70 us/req (4.00 cores busy)
+migrations   0.1% of 63,824 sampled messages ran on another carrier than the one before
+backend cpu  0.85 CPUs busy
+latency      p50 18563.1  p90 28917.8  p99 42762.2  p99.9 66355.2  max 95617.0 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+*** did not keep up with 210,000 req/s: sent 203,009 req/s, 70,319 dropped, 0 unanswered, 0 failed -- not a measurement ***
+
+ramp         kept up with 190,000 req/s

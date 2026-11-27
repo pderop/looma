@@ -49,23 +49,6 @@ final class LinuxThreads {
 		return result.get(10, TimeUnit.SECONDS);
 	}
 
-	static Stream<Path> tasks() {
-		try {
-			return Files.list(TASKS).toList().stream();
-		} catch (IOException e) {
-			throw new UncheckedIOException(e);
-		}
-	}
-
-	static String name(Path task) {
-		try {
-			return Files.readString(task.resolve("comm")).trim();
-		} catch (IOException e) {
-			// The thread ended.
-			return "";
-		}
-	}
-
 	/** The line {@code Cpus_allowed_list} of a thread's status. */
 	static String cpusAllowed(Path task) {
 		try (Stream<String> lines = Files.lines(task.resolve("status"))) {

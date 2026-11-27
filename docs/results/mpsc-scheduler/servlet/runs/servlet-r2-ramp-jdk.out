@@ -1,0 +1,138 @@
+scheduler    io.github.pderop.looma.impl.JdkActorScheduler, Builtin[parallelism=10]
+poller mode  not set
+sessions     100,000, 8 backend connection(s) per container
+skew         none: each of the 10 containers (one per carrier) gets the same share of the requests
+state        10,000 products; a cart keeps 20 lines, a profile 20 viewed products
+fraud        a table of 1024 KiB per container, 256 features per check
+load         150,000 req/s, 4 client thread(s) on CPUs [0, 1, 16, 17]
+backend      127.0.0.1:8081
+window       10s warm-up, up to 60s more for the JIT, then a ramp from 150,000 req/s, 20,000 more at each step; at each step 10s measured and 3s to go up to it
+
+jit          quiet after 2.5 s more: 17 ms of compiling over the last 2 s
+step         150,000 req/s, 10s measured
+throughput   149,960 req/s (answered with a 200)
+cpu          57.81 us/req (8.67 cores busy) -- server: process minus clients
+client cpu   26.63 us/req (3.99 cores busy)
+migrations   70.5% of 46,892 sampled messages of the fraud detectors ran on another carrier than the one before
+backend cpu  1.67 CPUs busy
+latency      p50 64.8  p90 81.7  p99 604.7  p99.9 4485.1  max 7782.4 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         170,000 req/s, 10s measured
+throughput   169,997 req/s (answered with a 200)
+cpu          53.56 us/req (9.10 cores busy) -- server: process minus clients
+client cpu   23.48 us/req (3.99 cores busy)
+migrations   69.4% of 53,130 sampled messages of the fraud detectors ran on another carrier than the one before
+backend cpu  1.88 CPUs busy
+latency      p50 66.6  p90 86.8  p99 764.4  p99.9 4976.6  max 11190.3 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         190,000 req/s, 10s measured
+throughput   189,990 req/s (answered with a 200)
+cpu          49.33 us/req (9.37 cores busy) -- server: process minus clients
+client cpu   21.04 us/req (4.00 cores busy)
+migrations   69.5% of 59,381 sampled messages of the fraud detectors ran on another carrier than the one before
+backend cpu  2.11 CPUs busy
+latency      p50 67.1  p90 90.4  p99 136.3  p99.9 2195.5  max 5898.2 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         210,000 req/s, 10s measured
+throughput   209,987 req/s (answered with a 200)
+cpu          45.32 us/req (9.52 cores busy) -- server: process minus clients
+client cpu   19.04 us/req (4.00 cores busy)
+migrations   68.9% of 65,632 sampled messages of the fraud detectors ran on another carrier than the one before
+backend cpu  2.32 CPUs busy
+latency      p50 70.0  p90 97.2  p99 157.1  p99.9 1843.2  max 6877.2 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         230,000 req/s, 10s measured
+throughput   229,994 req/s (answered with a 200)
+cpu          42.07 us/req (9.68 cores busy) -- server: process minus clients
+client cpu   17.38 us/req (4.00 cores busy)
+migrations   63.5% of 71,881 sampled messages of the fraud detectors ran on another carrier than the one before
+backend cpu  2.51 CPUs busy
+latency      p50 90.4  p90 131.1  p99 938.5  p99.9 3360.8  max 9044.0 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         250,000 req/s, 10s measured
+throughput   249,990 req/s (answered with a 200)
+cpu          39.66 us/req (9.91 cores busy) -- server: process minus clients
+client cpu   15.99 us/req (4.00 cores busy)
+migrations   60.2% of 78,132 sampled messages of the fraud detectors ran on another carrier than the one before
+backend cpu  2.73 CPUs busy
+latency      p50 108.5  p90 146.3  p99 294.9  p99.9 1548.3  max 4673.5 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         270,000 req/s, 10s measured
+throughput   269,985 req/s (answered with a 200)
+cpu          36.97 us/req (9.98 cores busy) -- server: process minus clients
+client cpu   14.81 us/req (4.00 cores busy)
+migrations   48.2% of 84,386 sampled messages of the fraud detectors ran on another carrier than the one before
+backend cpu  2.91 CPUs busy
+latency      p50 172.0  p90 236.5  p99 436.0  p99.9 1658.9  max 5132.3 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         290,000 req/s, 10s measured
+throughput   289,990 req/s (answered with a 200)
+cpu          34.45 us/req (9.99 cores busy) -- server: process minus clients
+client cpu   13.78 us/req (4.00 cores busy)
+migrations   33.5% of 90,634 sampled messages of the fraud detectors ran on another carrier than the one before
+backend cpu  3.07 CPUs busy
+latency      p50 295.7  p90 426.0  p99 639.0  p99.9 1885.2  max 6922.2 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         310,000 req/s, 10s measured
+throughput   309,991 req/s (answered with a 200)
+cpu          32.23 us/req (9.99 cores busy) -- server: process minus clients
+client cpu   12.89 us/req (4.00 cores busy)
+migrations   19.0% of 96,903 sampled messages of the fraud detectors ran on another carrier than the one before
+backend cpu  3.21 CPUs busy
+latency      p50 577.5  p90 849.9  p99 1304.6  p99.9 2996.2  max 8134.7 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         330,000 req/s, 10s measured
+throughput   329,532 req/s (answered with a 200)
+cpu          30.26 us/req (9.97 cores busy) -- server: process minus clients
+client cpu   12.10 us/req (3.99 cores busy)
+migrations   11.0% of 103,042 sampled messages of the fraud detectors ran on another carrier than the one before
+backend cpu  3.33 CPUs busy
+latency      p50 1078.3  p90 1675.3  p99 7647.2  p99.9 16662.5  max 26624.0 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+*** did not keep up with 330,000 req/s: sent 329,532 req/s, 3,913 dropped, 0 unanswered, 0 failed -- not a measurement ***
+
+retry        330,000 req/s, 1 of 1: not kept up with
+jit          quiet after 2.0 s more: 2 ms of compiling over the last 2 s
+
+step         330,000 req/s, 10s measured, retry 1 of 1
+throughput   329,994 req/s (answered with a 200)
+cpu          30.26 us/req (9.98 cores busy) -- server: process minus clients
+client cpu   12.10 us/req (3.99 cores busy)
+migrations   11.3% of 103,164 sampled messages of the fraud detectors ran on another carrier than the one before
+backend cpu  3.35 CPUs busy
+latency      p50 1067.0  p90 1624.1  p99 4280.3  p99.9 7462.9  max 13828.1 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         350,000 req/s, 10s measured
+throughput   349,904 req/s (answered with a 200)
+cpu          28.42 us/req (9.94 cores busy) -- server: process minus clients
+client cpu   11.42 us/req (3.99 cores busy)
+migrations   6.8% of 109,362 sampled messages of the fraud detectors ran on another carrier than the one before
+backend cpu  3.48 CPUs busy
+latency      p50 2070.5  p90 3485.7  p99 9035.8  p99.9 14327.8  max 27967.5 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+*** did not keep up with 350,000 req/s: sent 349,904 req/s, 677 dropped, 0 unanswered, 0 failed -- not a measurement ***
+
+retry        350,000 req/s, 1 of 1: not kept up with
+jit          quiet after 2.0 s more: 2 ms of compiling over the last 2 s
+
+step         350,000 req/s, 10s measured, retry 1 of 1
+throughput   349,967 req/s (answered with a 200)
+cpu          28.43 us/req (9.95 cores busy) -- server: process minus clients
+client cpu   11.41 us/req (3.99 cores busy)
+migrations   6.4% of 109,394 sampled messages of the fraud detectors ran on another carrier than the one before
+backend cpu  3.47 CPUs busy
+latency      p50 2385.9  p90 4012.0  p99 9044.0  p99.9 12746.8  max 17678.3 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+*** did not keep up with 350,000 req/s: sent 349,967 req/s, 46 dropped, 0 unanswered, 0 failed -- not a measurement ***
+
+ramp         kept up with 330,000 req/s

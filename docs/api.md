@@ -45,10 +45,8 @@ carriers, so cores: **treat them as immutable.** Nothing enforces it.
 
 ## 2. Writing an actor
 
-An actor runs on a virtual thread only while it has messages: its **mailbox thread**. The first
-message of an empty mailbox starts it; it runs the messages one at a time, then ends once the
-mailbox is empty. The next message starts a new one. With the MPSC scheduler on a JDK without
-`Thread.Affinity`, the thread waits instead, and the next message wakes it:
+An actor runs on one virtual thread for its whole life: its **mailbox thread**. It runs the
+messages one at a time, then waits once the mailbox is empty, and the next message wakes it:
 [the keep-alive](schedulers.md#the-keep-alive).
 
 ```java
@@ -136,10 +134,11 @@ ActorSystem system = ActorSystem.builder()
 ActorSystem.builder().scheduler(someScheduler);    // bypasses everything — tests only
 ```
 
-`carriers(...)` takes `Carriers.mpsc(n)`, with its options `affine(true)` and `pinned(true)`, or
-`Carriers.builtin(n)`: [the schedulers](schedulers.md). Without it, the system takes whatever the
-JVM flags chose. `build()` must run **before the JVM's first virtual thread**, and throws rather
-than run on the wrong scheduler: [choosing one in code](schedulers.md#in-code).
+`carriers(...)` takes `Carriers.mpsc(n)` or `Carriers.builtin(n)`: [the schedulers](schedulers.md).
+`affine(true)` and `pinned(true)` are kept on `Carriers.mpsc(n)`, but have no effect. Without
+`carriers(...)`, the system takes whatever the JVM flags chose. `build()` must run **before the
+JVM's first virtual thread**, and throws rather than run on the wrong scheduler:
+[choosing one in code](schedulers.md#in-code).
 
 - `spawn` takes a `Supplier<Actor>`, not an instance: a `RESTART` calls it again for a fresh one.
 - Names must be non-blank, contain no `/`, and be unique among siblings.
@@ -239,8 +238,7 @@ ref.tell(msg, 50 ms)                      ref's home carrier is carrier-3
 
 - The wheel's virtual thread starts at the first timer of its carrier. While the wheel holds a
   timer, even one far in the future, the thread wakes at every tick.
-- Under `mpsc` with `affine(true)`, once a timer has run on its carrier, an actor arms and cancels
-  the timers of its own carrier with no queue; any other caller goes through a queue of the wheel:
+- Every arm and every cancel goes through a queue of the wheel:
   [`schedulers.md`](schedulers.md#the-wheel-thread).
 - The queues of the wheel have no limit, like the mailboxes: an arm is never refused. A queue set
   with `Builder.mpscQueueFactory` must have no limit either.
@@ -369,8 +367,8 @@ public void onReceive(Message message, ActorRef sender, ActorContext context) {
 `vThreadFactory()` is the only way to offload:
 
 ```
-under mpsc       -> the thread starts on the carrier of the thread that starts it (with
-                    `affine(true)`: the actor's carrier); an idle carrier may steal it
+under mpsc       -> the thread starts on the carrier of the thread that starts it; an idle
+                    carrier may steal it
 under builtin    -> a plain virtual thread
 every thread     -> counted as in-flight work: awaitTermination waits for it
 created, never started -> the count never drops: awaitTermination times out (a caller bug)
@@ -382,60 +380,55 @@ actor's fields: take what it needs by value, and send the outcome back as a mess
 ### The hello example
 
 [`examples/hello`](../examples/src/main/java/io/github/pderop/looma/examples/hello) runs this on
-two `mpsc` carriers, with `affine(true)`. One actor, `/hello`, gets three asks at once. For each
-one, it tells its child `/hello/audit` and forks a thread that blocks 50 ms, then replies.
+two `mpsc` carriers. One actor, `/hello`, gets three asks at once. For each one, it tells its
+child `/hello/audit` and forks a thread that blocks 50 ms, then replies.
 
-It needs `pr227`, the JDK with `Thread.Affinity`, and the build of the README,
+It needs the JDK and the build of the README,
 [On the MPSC scheduler](../README.md#on-the-mpsc-scheduler). From the project root:
 
 ```sh
-java --enable-native-access=ALL-UNNAMED \
-     -cp core/target/looma-core-1.0-SNAPSHOT.jar:mpsc-scheduler/target/looma-mpsc-scheduler-1.0-SNAPSHOT.jar:examples/target/classes \
+java -cp core/target/looma-core-1.0-SNAPSHOT.jar:mpsc-scheduler/target/looma-mpsc-scheduler-1.0-SNAPSHOT.jar:examples/target/classes \
      io.github.pderop.looma.examples.hello.Main
 ```
 
 The JVM first prints `WARNING: Using experimental MPSC virtual thread scheduler`, then:
 
 ```
-[/hello] handling 'Pierre' on VirtualThread[#41,looma-/hello]/runnable@mpsc-carrier-0
-[/hello] handling 'John' on VirtualThread[#41,looma-/hello]/runnable@mpsc-carrier-0
-[/hello] handling 'Bob' on VirtualThread[#41,looma-/hello]/runnable@mpsc-carrier-0
-[/hello] blocking (simulated I/O) for 'Pierre' on VirtualThread[#43]/runnable@mpsc-carrier-1
-[/hello] blocking (simulated I/O) for 'John' on VirtualThread[#44]/runnable@mpsc-carrier-1
-[/hello] blocking (simulated I/O) for 'Bob' on VirtualThread[#45]/runnable@mpsc-carrier-1
-[/hello/audit] audited Hello[name=Pierre] from /hello on VirtualThread[#42,looma-/hello/audit]/runnable@mpsc-carrier-0
-[/hello/audit] audited Hello[name=John] from /hello on VirtualThread[#42,looma-/hello/audit]/runnable@mpsc-carrier-0
-[/hello/audit] audited Hello[name=Bob] from /hello on VirtualThread[#42,looma-/hello/audit]/runnable@mpsc-carrier-0
-[/hello] greeting 'Pierre' on VirtualThread[#43]/runnable@mpsc-carrier-1
-[/hello] greeting 'John' on VirtualThread[#44]/runnable@mpsc-carrier-0
-Greeting[text=Greeting Pierre]
+[/hello] handling 'Pierre' on VirtualThread[#29,looma-/hello]/runnable@mpsc-carrier-1
+[/hello] handling 'John' on VirtualThread[#29,looma-/hello]/runnable@mpsc-carrier-1
+[/hello] handling 'Bob' on VirtualThread[#29,looma-/hello]/runnable@mpsc-carrier-1
+[/hello] blocking (simulated I/O) for 'Bob' on VirtualThread[#35]/runnable@mpsc-carrier-1
+[/hello] blocking (simulated I/O) for 'Pierre' on VirtualThread[#33]/runnable@mpsc-carrier-1
+[/hello] blocking (simulated I/O) for 'John' on VirtualThread[#34]/runnable@mpsc-carrier-1
+[/hello/audit] audited Hello[name=Pierre] from /hello on VirtualThread[#31,looma-/hello/audit]/runnable@mpsc-carrier-0
+[/hello/audit] audited Hello[name=John] from /hello on VirtualThread[#31,looma-/hello/audit]/runnable@mpsc-carrier-0
+[/hello/audit] audited Hello[name=Bob] from /hello on VirtualThread[#31,looma-/hello/audit]/runnable@mpsc-carrier-0
+[/hello] greeting 'Bob' on VirtualThread[#35]/runnable@mpsc-carrier-1
+[/hello] greeting 'John' on VirtualThread[#34]/runnable@mpsc-carrier-1
+Greeting[text=Greeting Bob]
+[/hello] greeting 'Pierre' on VirtualThread[#33]/runnable@mpsc-carrier-0
 ...
 ```
 
 How to read it:
 
 ```
-/hello, /hello/audit -> always mpsc-carrier-0: an actor never leaves its carrier,
-                        and a child gets its parent's (§9)
-3 asks at once       -> one mailbox thread, #41; each forked thread is new, #43 to #45
-forked threads       -> start on carrier-0; carrier-1 is idle and steals them;
-                        after the 50 ms, they may run on either carrier
+3 asks at once       -> one mailbox thread, #29; each forked thread is new, #33 to #35
+/hello/audit         -> on mpsc-carrier-0: the carrier that runs a thread is the JDK's choice
+forked threads       -> start on carrier-1, the carrier of /hello; after the 50 ms, they may run
+                        on either carrier
 ```
 
 ### Platform threads started from an actor
 
-Under `mpsc` with `pinned(true)` on Linux, a carrier runs on one CPU, and a thread started from it
-would keep that CPU. Looma covers the threads the JDK starts. For your own threads and executors,
-take the factory from the system:
+For your own threads and executors started from an actor, the system gives a factory:
 
 ```java
 ThreadFactory platform = system.scheduler().platformThreadFactory();
 ExecutorService workers = Executors.newFixedThreadPool(4, platform);
 ```
 
-An executor starts its threads at its first tasks, so this matters even for one created in `main`.
-Under the builtin, the factory is `Thread.ofPlatform().factory()`. What the install covers:
-[`docs/mpsc-install.md`](mpsc-install.md).
+Under both schedulers, it is `Thread.ofPlatform().factory()`.
 
 ### Native calls hold the carrier
 
@@ -465,7 +458,7 @@ public class Db implements Actor {
         if (worker == null) {
             worker = context.spawn("worker", Worker::new);   // path: /db/worker
         }
-        worker.tell(message, context.self());            // same carrier with affine(true)
+        worker.tell(message, context.self());            // the child's thread was started at spawn; this wakes it
     }
 }
 ```
@@ -532,23 +525,31 @@ Pass it at spawn time, or keep the counter in a field of the actor.
 
 ## 9. Placement
 
-Every actor gets a **home carrier** at spawn, fixed for its life. Under `mpsc` with
-`affine(true)`, its mailbox threads run only there. Defaults:
+Every actor gets a **home carrier** at spawn, fixed for its life. Under both schedulers it is a
+label, not where the actor runs:
+
+- it picks the actor's [timer wheel](#5-timers);
+- `homeCarrierIdOf` returns it;
+- the skewed load of the benchmarks uses it to pick the hot actors.
+
+The JDK decides where each thread runs: under `mpsc`, on the carrier that starts or wakes it,
+unless an idle carrier steals it ([the schedulers](schedulers.md)). The home carrier would decide
+where an actor runs only under a scheduler that keeps mailbox threads on their carrier; none ships
+today. Defaults:
 
 - `ActorSystem.spawn` → `Placement.roundRobin()`, the next carrier from a system-wide cursor;
-- `ActorContext.spawn` → `Placement.inherit()`, the parent's carrier: messages between them stay
-  on one core.
+- `ActorContext.spawn` → `Placement.inherit()`, the parent's home carrier.
 
 ```java
-// a specific carrier — e.g. an acceptor spreading connections deterministically
+// a specific home carrier — e.g. an acceptor spreading connections deterministically
 system.spawn("conn-" + n, ConnectionHandler::new,
         SpawnOptions.placedOn(Placement.carrier(Math.floorMod(n, system.carrierCount()))));
 
-// co-locate a new actor with an existing one
+// the same home carrier as an existing actor
 context.spawn("helper", Helper::new,
         SpawnOptions.placedOn(Placement.carrier(context.homeCarrierIdOf(other))));
 
-// opt a child OUT of its parent's carrier: every parent↔child tell then crosses carriers
+// a child with another home carrier than its parent's
 context.spawn("independent", Worker::new,
         SpawnOptions.placedOn(Placement.roundRobin()));
 ```
@@ -570,8 +571,7 @@ SpawnOptions options = SpawnOptions.placedOn(Placement.carrier(3))
 ### Placing by key
 
 To send everything about one key (a customer, a session) to the same actor, spawn a pool and use
-`forKey`: the member of a key never changes, and under `affine(true)` it stays on its carrier
-([Routing by key](#routing-by-key)).
+`forKey`: the member of a key never changes ([Routing by key](#routing-by-key)).
 
 ### Pools: N actors of one type behind one reference
 
@@ -638,25 +638,25 @@ forKey(key) -> selector(key) -> Math.floorMod(value, poolSize) -> the member
 The placement applies to **each member**:
 
 ```java
-// child: the 4 on the parent's carrier (inherit, the default there)
+// child: the 4 with the parent's home carrier (inherit, the default there)
 context.spawn("io", BlockingIoActor::new, SpawnOptions.pooled(4));
 
-// child: the same 4, spread one per carrier
+// child: the same 4, one home carrier each
 context.spawn("io", BlockingIoActor::new,
         SpawnOptions.pooled(4).withPlacement(Placement.roundRobin()));
 
 // root: the 4 spread (roundRobin, the default there)
 system.spawn("db", DbActor::new, SpawnOptions.pooled(4));
 
-// root: the same 4, all on carrier 0
+// root: the same 4, all with home carrier 0
 system.spawn("db", DbActor::new,
         SpawnOptions.pooled(4).withPlacement(Placement.carrier(0)));
 ```
 
-### Asserting affinity
+### Asserting placement
 
-`homeCarrierIdOf(ref)`, on `ActorSystem` and `ActorContext`, is the only sound basis for an
-affinity assertion:
+`homeCarrierIdOf(ref)`, on `ActorSystem` and `ActorContext`, is the only sound basis for a
+placement assertion:
 
 ```java
 assertEquals(system.homeCarrierIdOf(parent), system.homeCarrierIdOf(child));
@@ -721,10 +721,6 @@ if (!system.awaitTermination(5, TimeUnit.SECONDS)) {
 - **`Message` is a marker, not sealed.** It only keeps an arbitrary `Object` out of `tell`. The
   engine knows no protocol, and each actor has its own: one actor's sealed family is the place for
   exhaustiveness. Replies outside that family keep the inbound `switch` to what the actor handles.
-- **State in `preStart`.** With `affine(true)`, `preStart` runs on the actor's home carrier.
-  With `pinned(true)` too, the state is first touched by the core that will use it, so it starts
-  hot. Without `affine(true)`, the first mailbox thread starts on the carrier of the thread that
-  spawned the actor.
 - **A `Supplier`, not an instance**, so that a restart gets a fresh actor.
 - **The reply type is a `Class<R>`, not inferred.** An inferred `<R>` would cast unchecked: a wrong
   reply would fail somewhere else, or be stored and fail much later. The `Class` lets `ask` check
@@ -732,17 +728,15 @@ if (!system.awaitTermination(5, TimeUnit.SECONDS)) {
   look healthy because its second reply was right.
 - **`ask` fails at once on an unanswerable request** instead of queuing it to a mailbox that will
   never reply.
-- **With `affine(true)`, placement defaults keep a subtree on one core.** Placing a child
-  elsewhere turns every parent↔child `tell` into a cross-carrier hop: do it only when the actor's
-  own load wants it.
-- **A pool needs no spread for blocking work:** a blocked virtual thread unmounts, so the `n`
-  mailboxes are what buy the responsiveness. Spreading matters when the members compute.
-- **`homeCarrierIdOf`, not the running carrier, in tests:** under `mpsc` a thread an actor
-  offloads may be stolen, and under the builtin anything may run anywhere.
-- **One timer wheel per carrier, run by a thread of that carrier**: the timer's `tell` needs no
-  hand-over between threads, for the same reason actors keep to their home carrier. After the
-  first timer of the carrier, a timeout armed and cancelled at once never touches a queue, and
-  holds no message after the cancel.
+- **Placement is kept, as a label.** A scheduler that keeps mailbox threads on their carrier would
+  use it again, unchanged.
+- **A pool needs no placement for blocking work:** a blocked virtual thread unmounts, so the `n`
+  mailboxes are what buy the responsiveness.
+- **`homeCarrierIdOf`, not the running carrier, in tests:** under both schedulers a thread may run
+  on any carrier.
+- **One timer wheel per carrier**: the timers of the carriers do not share one queue. Under a
+  scheduler that keeps mailbox threads on their carrier, an actor could also arm and cancel with no
+  queue ([the wheel thread](schedulers.md#the-wheel-thread)).
 - **A tick, not an exact deadline:** a wheel costs little per timer, and 10 ms suits timeouts and
   heartbeats. Looma owns the wheel thread and stops it; an executor is one more thing to stop.
 

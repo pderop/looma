@@ -21,10 +21,10 @@ package io.github.pderop.looma.spi;
  *
  * <p>
  * Implementations must be at least MPSC, unbounded, and must never block in
- * {@link #offer} or {@link #poll}. On an empty queue the mailbox thread ends,
- * and the next {@code tell} starts a new one; a blocking {@code take()} here
- * would hold a virtual thread that should have ended. Size, iterators and
- * draining helpers are deliberately absent — the engine does not need them.
+ * {@link #offer} or {@link #poll}. On an empty queue the mailbox thread parks,
+ * and the next {@code tell} unparks it: the engine does its own waiting. Size,
+ * iterators and draining helpers are deliberately absent — the engine does not
+ * need them.
  *
  * <p>
  * {@link #offer} must publish as a volatile write does, and {@link #isEmpty}
