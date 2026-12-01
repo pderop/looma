@@ -11,7 +11,7 @@ backend_usage() {
 	cat <<'USAGE'
 
 Options:
-  --cpus-backend <list>  Default: 8,9,14,15,24,25,30,31.
+  --cpus-backend <list>  Default: 13,14,15,29,30,31.
   --reactors <n>         The backend's reactor threads, on those CPUs. Default: one per CPU.
   --warmup <s>           A throwaway JMH fork sends load for that long. 0 for none. Default: 20.
   --out <dir>            Default: bench/<bench>-jmh-backend-<date>-<time>, in the project.
@@ -22,7 +22,7 @@ and its files in warmup/.
 USAGE
 }
 
-BACKEND_LIST=8,9,14,15,24,25,30,31
+BACKEND_LIST=13,14,15,29,30,31
 REACTORS=
 WARMUP=20
 OUT=

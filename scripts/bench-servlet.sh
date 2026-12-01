@@ -5,7 +5,7 @@
 #
 #   scripts/bench-servlet.sh                        # the CPUs of an AMD Ryzen 9 9950X
 #   scripts/bench-servlet.sh --step 10000           # smaller steps in the ramp
-#   scripts/bench-servlet.sh --hot-carrier 50       # a skewed load: the actors that start on carrier 0 get half the requests
+#   scripts/bench-servlet.sh --hot-carrier 50       # a skewed load: the actors placed on carrier 0 get half the requests
 #
 # Prerequisites: the Loom JDK selected (`sdk env`) and the project built. On Linux, it first runs
 # scripts/lib/linux-setup.sh, which needs sudo.
@@ -30,7 +30,7 @@ usage() {
 	common_usage
 	cat <<'USAGE'
 The servlet benchmark first warms its backend with a throwaway JVM. Its warm-up is 10 seconds, the
-rate going up from a tenth of --rate.
+rate going up from a tenth of --rate. The rate then stays until the JIT is quiet, at most 60 s more.
 
   --containers <n>         The containers, a multiple of the carriers: container i starts on carrier
                            i % carriers. Default: one per carrier.
@@ -63,7 +63,7 @@ bench_option() {
 bench_args() {
 	local s=$1 mode=$3
 	main=io.github.pderop.looma.examples.servlet.Main
-	args+=(-Dservlet.scheduler="${s/jdk-pinned/jdk}" -Dservlet.carriers="${#CARRIER_CPUS[@]}"
+	args+=(-Dservlet.scheduler="$s" -Dservlet.carriers="${#CARRIER_CPUS[@]}"
 		-Dservlet.containers="$CONTAINERS"
 		-Dservlet.rate="$RATE" -Dservlet.clientCpus="$CLIENT_LIST" -Dservlet.backendPort=8081
 		-Dservlet.backendPid="$BACKEND_PID"
@@ -157,6 +157,7 @@ stop_backend
 	fi
 	echo
 	summary_tables
+	waits_table
 	[ "$STEP" = 0 ] || ramp_table
 } >>"$OUT/summary.md"
 rm -f "$OUT/rows.md"

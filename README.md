@@ -1,7 +1,7 @@
 # Looma
 
 <p align="center">
-  <img src="docs/looma-promo.gif" width="436" alt="Actors on Java virtual threads, with carrier affinity.">
+  <img src="docs/looma-promo.gif" width="436" alt="Actors on Java virtual threads.">
 </p>
 
 Looma starts from someone else's work: Francesco Nigro's
@@ -16,35 +16,29 @@ shows what that is worth to a Netty event loop. Then Looma asks the next questio
 > **Does a carrier-affine scheduler help an actor system?**
 
 An actor owns private state that only it touches: exactly what wants to stay on one core. Each
-actor runs on its own virtual thread. For that, two things must hold: the actor's virtual thread
-keeps running on the same carrier, and that carrier keeps running on the same core. Looma is an
-actor library built to measure whether it helps. The same actors run on the JDK's default
-scheduler, and on the MPSC scheduler with or without `Thread.Affinity`:
+actor runs on its own virtual thread. Looma is an actor library built to measure whether a
+scheduler that keeps a thread where it ran helps. The same actors run on two schedulers:
 
-| Scheduler | The actor stays on its carrier | The carrier stays on its core |
-| --- | --- | --- |
-| the JDK's default scheduler, a `ForkJoinPool` | no: any worker may take its thread | no: the OS places it |
-| the MPSC scheduler, without `Thread.Affinity` | no: an idle carrier may take its thread | no: the OS places it |
-| the MPSC scheduler, with `Thread.Affinity` | yes, with `affine(true)` | yes, with `pinned(true)` (Linux) |
+| Scheduler | Where an actor's thread runs |
+| --- | --- |
+| `jdk`: the JDK's default scheduler, a `ForkJoinPool` | on any worker: any worker may take it |
+| `mpsc`: the MPSC scheduler of a Loom JDK | on the carrier that starts or wakes it, unless an idle carrier steals it |
 
-The MPSC scheduler is the new version of Netty-VirtualThread-Scheduler, inside a Loom JDK.
-`Thread.Affinity` is the JDK API that keeps a virtual thread on one
-carrier: without it, Looma cannot keep an actor on its carrier, nor pin the carriers. The pull
-request of the MPSC scheduler is a draft: whether it keeps `Thread.Affinity` is still being
-evaluated, so Looma runs on two builds of it: `pr227`, the pull request, with
-`Thread.Affinity`, and `noaff`, a later commit, without it.
+The MPSC scheduler is the new version of Netty-VirtualThread-Scheduler, inside a Loom JDK: the
+draft [openjdk/loom pull request 227](https://github.com/openjdk/loom/pull/227). It has no API to
+keep a thread on one carrier, and Looma pins no carrier. `Carriers.mpsc(n).affine(true)` and
+`pinned(true)` are kept, but have no effect.
 
-The [results](docs/results/summary.md): the charts of both builds, side by side.
+The [results](docs/results/summary.md): the charts of both schedulers. In short, mpsc uses less
+CPU per request than jdk at moderate rates and keeps up with higher rates, but the actors' data does not stay in
+the caches more often: the walk cycles and the loads from another L3 are the same.
 
-With `affine(true)`, only an actor's own messages stay on its carrier. The rest still moves:
+To balance the load, spread it over a pool of actors (`SpawnOptions.pooled(n)`): the scheduler
+runs the members on the carriers it chooses. Blocking work and I/O go to offloaded virtual threads
+(`context.vThreadFactory()`).
 
-- blocking work and I/O go to offloaded virtual threads (`context.vThreadFactory()`): they have no
-  affinity, and an idle carrier may take them;
-- to balance the load, spread it over a pool of actors (`SpawnOptions.pooled(n)`): with
-  `Placement.roundRobin()`, the default of `system.spawn`, its members land on different carriers.
-
-Both MPSC versions need a special JDK, built from source ([the JDK](mpsc-scheduler/README.md#the-jdk)).
-Two benchmarks compare them:
+The MPSC scheduler needs a special JDK, built from source ([the JDK](mpsc-scheduler/README.md#the-jdk)).
+Two benchmarks compare it with the JDK's default scheduler:
 
 - [the user benchmark](docs/benchmark-user.md): each actor walks a chain of its own users: each
   step looks up the next user by id. The chain is in a random order on purpose: the CPU cannot prefetch it,
@@ -54,14 +48,11 @@ Two benchmarks compare them:
   closer to a real server: sessions, a catalog, a fraud check, a call to a backend, and no pointer
   chasing. How far does it go, and what is its latency below that?
 
-The [results](docs/results/summary.md): the charts of both benchmarks.
-
 ## Quick start
 
 The whole API runs on a stock JDK 25: that and Maven are all you need here. The actors then run
-on the JDK's default scheduler, without carrier affinity: an actor may move from core to core.
-The MPSC scheduler, with or without carrier affinity, needs a special JDK:
-[next section](#on-the-mpsc-scheduler).
+on the JDK's default scheduler: an actor may move from core to core. The MPSC scheduler needs a
+special JDK: [next section](#on-the-mpsc-scheduler).
 
 ```sh
 git clone https://github.com/pderop/looma && cd looma
@@ -95,10 +86,7 @@ public static void main(String[] args) throws Exception {
         switch (args[0]) {
             // Needs a Loom JDK with the MPSC scheduler.
             case "mpsc" -> builder.carriers(Carriers.mpsc(2));
-            // Also needs Thread.Affinity.
-            case "mpsc-affine-pinned" -> builder.carriers(Carriers.mpsc(2).affine(true).pinned(true));
-            default -> throw new IllegalArgumentException(
-                    "the argument must be mpsc or mpsc-affine-pinned, not '" + args[0] + "'");
+            default -> throw new IllegalArgumentException("the argument must be mpsc, not '" + args[0] + "'");
         }
     }
     ActorSystem system = builder.build();
@@ -126,7 +114,7 @@ java -cp core/target/looma-core-1.0-SNAPSHOT.jar \
 greeting Ann (#1) on VirtualThread[#27,looma-/greeter]/runnable@ForkJoinPool-1-worker-1
 greeting Bob (#2) on VirtualThread[#27,looma-/greeter]/runnable@ForkJoinPool-1-worker-1
 hello Bob
-greeting Cid (#3) on VirtualThread[#33,looma-/greeter]/runnable@ForkJoinPool-1-worker-2
+greeting Cid (#3) on VirtualThread[#27,looma-/greeter]/runnable@ForkJoinPool-1-worker-3
 terminated: true
 ```
 
@@ -134,68 +122,51 @@ How to read it:
 
 ```
 Ann, Bob     -> one virtual thread, #27: it runs the actor's messages one at a time
-Cid (100 ms) -> a new virtual thread, #33: the mailbox was empty, so #27 had ended
-worker-1, -2 -> the JDK's scheduler may move the actor to another carrier
-                Carriers.mpsc(n).affine(true) stops that: next section
+Cid (100 ms) -> the same thread, #27: the mailbox was empty, so it waited for the next message
+worker-1, -3 -> the JDK's scheduler may move the actor to another carrier
 ```
 
 ### On the MPSC scheduler
 
 `Carriers.mpsc(n)` runs the actors on the MPSC scheduler of a Loom JDK 28 (in development). There
-is no binary: build the JDK from source, [how](mpsc-scheduler/README.md#the-jdk). Looma runs on
-two builds of it: `pr227`, with `Thread.Affinity`, and `noaff`, without. Choose it
-in code, before the JVM's first virtual thread:
+is no binary: build the JDK from source, [how](mpsc-scheduler/README.md#the-jdk). Choose it in
+code, before the JVM's first virtual thread:
 
 ```java
 ActorSystem system = ActorSystem.builder().carriers(Carriers.mpsc(2)).build();
 ```
 
-By default, `Carriers.mpsc(n)` pins nothing and keeps no actor on a carrier. `affine(true)` and
-`pinned(true)` work on `pr227` only; `noaff` refuses them. `pinned(true)` pins only on Linux. The
-four configs, each with the name the benchmarks give it:
+It can also be chosen by JVM flags instead of `carriers(...)`
+([as JVM flags](docs/schedulers.md#as-jvm-flags)).
 
-```java
-Carriers.mpsc(2)                                   // mpsc: the default. The OS places the carriers; an actor
-                                                   // can run on any carrier
-Carriers.mpsc(2).affine(true)                      // mpsc-affine: each actor stays on its carrier
-Carriers.mpsc(2).pinned(true)                      // mpsc-pinned: each carrier stays on its CPU; an actor
-                                                   // can run on any carrier
-Carriers.mpsc(2).affine(true).pinned(true)         // mpsc-affine-pinned: each actor stays on its carrier,
-                                                   // each carrier on its CPU
-```
-
-On `pr227`, the MPSC scheduler can also be chosen by JVM flags instead of `carriers(...)`: it then
-keeps each actor on its carrier ([as JVM flags](docs/schedulers.md#as-jvm-flags)).
-
-The quick start on `pr227`, with two carriers, affine and pinned:
+The quick start, with two carriers:
 
 ```sh
-sdk env                 # 28-loom-pr227, from .sdkmanrc
+sdk env                 # 28-loom-mpsc-scheduler, from .sdkmanrc
 mvn clean install       # builds every module, runs every test
-java --enable-native-access=ALL-UNNAMED \
-     -cp core/target/looma-core-1.0-SNAPSHOT.jar:mpsc-scheduler/target/looma-mpsc-scheduler-1.0-SNAPSHOT.jar:examples/target/classes \
-     io.github.pderop.looma.examples.quickstart.QuickStart mpsc-affine-pinned
+java -cp core/target/looma-core-1.0-SNAPSHOT.jar:mpsc-scheduler/target/looma-mpsc-scheduler-1.0-SNAPSHOT.jar:examples/target/classes \
+     io.github.pderop.looma.examples.quickstart.QuickStart mpsc
 ```
 
 The JVM first prints `WARNING: Using experimental MPSC virtual thread scheduler`, then:
 
 ```
-greeting Ann (#1) on VirtualThread[#41,looma-/greeter]/runnable@mpsc-carrier-0
-greeting Bob (#2) on VirtualThread[#41,looma-/greeter]/runnable@mpsc-carrier-0
+greeting Ann (#1) on VirtualThread[#29,looma-/greeter]/runnable@mpsc-carrier-1
+greeting Bob (#2) on VirtualThread[#29,looma-/greeter]/runnable@mpsc-carrier-1
 hello Bob
-greeting Cid (#3) on VirtualThread[#43,looma-/greeter]/runnable@mpsc-carrier-0
+greeting Cid (#3) on VirtualThread[#29,looma-/greeter]/runnable@mpsc-carrier-1
 terminated: true
 ```
 
 How to read it:
 
 ```
-Ann, Bob, Cid -> always mpsc-carrier-0: the actor never leaves its carrier
-Cid (100 ms)  -> a new virtual thread, #43, on the same carrier
+Ann, Bob, Cid -> one virtual thread, #29, even after 100 ms: the thread of an idle actor waits
+                 for its next message instead of ending (the keep-alive)
+mpsc-carrier-1 -> the carrier that woke it each time; an idle carrier may steal it
 ```
 
-The classpath, the native access, and the same quick start on `noaff`:
-[running Looma on it](mpsc-scheduler/README.md#running-looma-on-it).
+The classpath: [running Looma on it](mpsc-scheduler/README.md#running-looma-on-it).
 
 ### Where next
 
@@ -207,22 +178,19 @@ The classpath, the native access, and the same quick start on `noaff`:
   machine, and how to run them.
 - [`docs/benchmark-user.md`](docs/benchmark-user.md): the user benchmark.
 - [`docs/benchmark-servlet.md`](docs/benchmark-servlet.md): the servlet benchmark, and why it exists.
-- [`docs/results/summary.md`](docs/results/summary.md): the charts of both benchmarks, on both
-  builds.
+- [`docs/results/summary.md`](docs/results/summary.md): the charts of both benchmarks.
 
 ## Words
 
 ```
 carrier           an OS thread that runs virtual threads
 mailbox thread    the virtual thread that runs an actor's messages, one at a time;
-                  the first message of an empty mailbox starts it, it ends once the mailbox is empty
-                  (under mpsc, on a JDK without Thread.Affinity, it waits for the next message
-                  instead: the keep-alive)
-home carrier      the carrier an actor gets at spawn
+                  one per actor, for its whole life: it waits for the next message once the
+                  mailbox is empty (the keep-alive)
+home carrier      the carrier an actor gets at spawn: a label, not where it runs (docs/api.md §9)
 scheduler         in the code: mpsc or builtin, below. In the benchmarks and the results:
-                  one of six names, the four mpsc configs, jdk and jdk-pinned
-mpsc              Carriers.mpsc(n): the MPSC scheduler of a Loom JDK 28; its four configs
-                  are above. The benchmarks call the default mpsc
+                  mpsc or jdk
+mpsc              Carriers.mpsc(n): the MPSC scheduler of a Loom JDK 28
 builtin           Carriers.builtin(n): the JDK's default scheduler, a ForkJoinPool.
                   The benchmarks call it jdk
 offloaded thread  a thread from context.vThreadFactory(), for blocking work; an idle carrier may steal it
@@ -248,9 +216,8 @@ mvn -B verify -P '!dev'      # what CI runs: formatting checked, not applied
 ```
 
 On a JDK 25 this builds and tests `core` and `examples`. With a Loom JDK it also builds
-`mpsc-scheduler` and runs its tests. On `noaff`, the tests that need `Thread.Affinity` are
-skipped. On a JDK 28 or newer without the MPSC scheduler, the tests of `mpsc-scheduler` fail.
-Without SDKMAN, export `JAVA_HOME`; `LOOM_JDK_HOME` overrides it for the scripts in `scripts/`.
+`mpsc-scheduler` and runs its tests. On a JDK 28 or newer without the MPSC scheduler, the tests
+of `mpsc-scheduler` fail. Without SDKMAN, export `JAVA_HOME`; `LOOM_JDK_HOME` overrides it for the scripts in `scripts/`.
 
 The tests run in several Surefire executions, one per scheduler setup:
 [`mpsc-scheduler/README.md`](mpsc-scheduler/README.md#tests). To run one class, name the execution
@@ -264,8 +231,7 @@ mvn -pl mpsc-scheduler test-compile surefire:test@install-test -Dtest=MpscInstal
 
 `Carriers.mpsc(n)` runs the MPSC scheduler of
 [openjdk/loom pull request 227](https://github.com/openjdk/loom/pull/227), by Francesco Nigro: a
-queue per carrier, and a `Thread.Affinity` that keeps a virtual thread on one carrier. Another
-version, on the branch `mpsc-without-affinity` of his fork, has no `Thread.Affinity`.
+queue per carrier, and work stealing when a carrier is idle.
 
 Looma's first scheduler was a copy of his
 [Netty-VirtualThread-Scheduler](https://github.com/franz1981/Netty-VirtualThread-Scheduler)

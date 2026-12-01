@@ -24,6 +24,7 @@ import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.locks.LockSupport;
 import java.util.function.Supplier;
 
 import io.github.pderop.looma.Actor;
@@ -44,23 +45,20 @@ import io.github.pderop.looma.spi.MpscQueue;
  * already state this class owns.
  *
  * <p>
- * An actor has a virtual thread only while it has envelopes to run.
- * {@code tell} offers an envelope and counts it in {@link #pending}. When the
- * count goes from 0 to 1, it starts a virtual thread from its dispatcher's
- * factory: the <em>mailbox thread</em>. It runs the envelopes until the count
- * is back to 0, then ends. An idle actor therefore holds no virtual thread, and
- * no stack. Serialization is the count itself: only the {@code tell} that takes
- * it from 0 starts a mailbox thread, so two mailbox threads never run at once.
- * Virtual threads are not time-sliced, and a mailbox thread never yields: an
- * actor whose mailbox never empties holds its carrier for as long as it keeps
- * receiving.
+ * An actor has one virtual thread for its whole life, from its dispatcher's
+ * factory: the <em>mailbox thread</em>. {@code tell} offers an envelope and
+ * counts it in {@link #pending}. The mailbox thread runs the envelopes until
+ * the count is back to 0, then parks. The {@code tell} that takes the count
+ * from 0 to 1 unparks it. An idle actor therefore keeps one parked thread, with
+ * its stack. The thread ends once the cell is {@link State#STOPPED}: every step
+ * of a stop is an envelope, so it runs on this thread and wakes it.
  *
  * <p>
- * When the scheduler asks for it, a spawn creates a {@link KeepAliveActorCell}
- * instead: its mailbox thread does not end when the count is back to 0, it
- * waits for the next {@code tell}. Two methods make the difference,
- * {@link #wakeMailboxThread()} and {@link #awaitNextTell()}. Here they start a
- * new thread, and end the current one.
+ * The mailbox thread yields once before it parks. A {@code tell} that lands
+ * during the yield needs no unpark: the thread sees the count above 0 and runs
+ * again. Apart from this yield, virtual threads are not time-sliced: an actor
+ * whose mailbox never empties holds its carrier for as long as it keeps
+ * receiving.
  *
  * <p>
  * The first {@code preStart} and the final {@code postStop} are threaded
@@ -71,7 +69,7 @@ import io.github.pderop.looma.spi.MpscQueue;
  * envelope: they run in the mailbox thread that caught the failure, between two
  * messages.
  */
-sealed class ActorCell implements ActorContext permits KeepAliveActorCell {
+final class ActorCell implements ActorContext {
 
 	/**
 	 * A cell's life-cycle state, transitioned exclusively by compare-and-swap so
@@ -157,30 +155,28 @@ sealed class ActorCell implements ActorContext permits KeepAliveActorCell {
 
 	private final ActorRefImpl self;
 
-	/**
-	 * The name of this actor's mailbox threads, built once rather than for every
-	 * mailbox thread.
-	 */
+	/** The name of this actor's mailbox thread. */
 	private final String mailboxThreadName;
 
-	/**
-	 * The factory of this actor's mailbox threads, counted as in-flight work, built
-	 * once rather than for every mailbox thread.
-	 */
+	/** The factory of this actor's mailbox thread, counted as in-flight work. */
 	private final ThreadFactory mailboxThreadFactory;
 
-	/**
-	 * The body of a mailbox thread, built once rather than for every mailbox
-	 * thread.
-	 */
+	/** The body of the mailbox thread. */
 	private final Runnable runEnvelopes = this::runEnvelopes;
 
 	/**
-	 * The envelopes offered and not yet counted down by a mailbox thread. A
-	 * {@code tell} that takes it from 0 to 1 starts a mailbox thread; the mailbox
-	 * thread ends when it counts it back to 0. It starts at 1, a count that
-	 * {@link #start()} holds: a {@code tell} before {@link #start()} only offers,
-	 * and the first mailbox thread, started by {@link #start()}, runs it.
+	 * The one mailbox thread of this cell, set before it starts. Not volatile: a
+	 * tell reads it only after taking {@link #pending} from 0, and only that thread
+	 * can bring the count to 0.
+	 */
+	private Thread mailboxThread;
+
+	/**
+	 * The envelopes offered and not yet counted down by the mailbox thread. A
+	 * {@code tell} that takes it from 0 to 1 unparks the mailbox thread; the
+	 * mailbox thread parks when it counts it back to 0. It starts at 1, a count
+	 * that {@link #start()} holds: a {@code tell} before {@link #start()} only
+	 * offers, and the mailbox thread, started by {@link #start()}, runs it.
 	 */
 	private final AtomicInteger pending = new AtomicInteger(1);
 
@@ -200,7 +196,7 @@ sealed class ActorCell implements ActorContext permits KeepAliveActorCell {
 	 *            the strategy supplied at spawn time, or {@code null} to use the
 	 *            instance's own
 	 * @param dispatcher
-	 *            where this cell's mailbox threads and extra virtual threads are
+	 *            where this cell's mailbox thread and extra virtual threads are
 	 *            placed
 	 * @param runtime
 	 *            the shared engine state this cell's actor system was built with
@@ -331,7 +327,7 @@ sealed class ActorCell implements ActorContext permits KeepAliveActorCell {
 	 * Creates and registers a new cell — a root actor when {@code parent} is
 	 * {@code null}, a child otherwise — and leaves it not yet running: the caller
 	 * finishes registering it and then calls {@link #start()}, which enqueues
-	 * {@code preStart} and starts the first mailbox thread, so {@code preStart} is
+	 * {@code preStart} and starts the mailbox thread, so {@code preStart} is
 	 * guaranteed to run before this cell's first message even if no message is ever
 	 * sent.
 	 *
@@ -371,10 +367,7 @@ sealed class ActorCell implements ActorContext permits KeepAliveActorCell {
 			throw new IllegalStateException("cannot spawn \"" + name + "\" under a stopping actor: " + parent.path());
 		}
 		String path = parent == null ? "/" + name : parent.path() + "/" + name;
-		// The only check of the mode: one per spawn, never one per message.
-		ActorCell cell = runtime.keepMailboxThreadsAlive()
-				? KeepAliveActorCell.create(name, path, parent, factory, explicitStrategy, dispatcher, runtime)
-				: new ActorCell(name, path, parent, factory, explicitStrategy, dispatcher, runtime);
+		ActorCell cell = new ActorCell(name, path, parent, factory, explicitStrategy, dispatcher, runtime);
 		if (!runtime.register(cell)) {
 			throw new IllegalStateException("an actor already exists at path: " + path);
 		}
@@ -398,7 +391,7 @@ sealed class ActorCell implements ActorContext permits KeepAliveActorCell {
 	}
 
 	/**
-	 * Enqueues this cell's {@code preStart} and starts its first mailbox thread.
+	 * Enqueues this cell's {@code preStart} and starts its mailbox thread.
 	 *
 	 * <p>
 	 * Separate from {@link #createCell} on purpose. {@code preStart} may fail, and
@@ -411,9 +404,9 @@ sealed class ActorCell implements ActorContext permits KeepAliveActorCell {
 	 * therefore register the cell fully, then call this.
 	 *
 	 * <p>
-	 * The first mailbox thread starts here, with the count that {@link #pending}
-	 * holds from construction: it runs every envelope offered so far,
-	 * {@code preStart} among them.
+	 * The mailbox thread starts here, with the count that {@link #pending} holds
+	 * from construction: it runs every envelope offered so far, {@code preStart}
+	 * among them.
 	 */
 	void start() {
 		enqueue(Envelope.lifecycle(this::runPreStart));
@@ -421,18 +414,19 @@ sealed class ActorCell implements ActorContext permits KeepAliveActorCell {
 	}
 
 	/**
-	 * Starts a mailbox thread, from this actor's mailbox thread factory, so on its
-	 * home carrier. Each mailbox thread is counted as in-flight work through
+	 * Starts the mailbox thread, from this actor's mailbox thread factory, so on
+	 * its home carrier. It is counted as in-flight work through
 	 * {@link ActorRuntime#countedThreadFactory(ThreadFactory)}.
 	 *
 	 * <p>
 	 * If the JVM cannot start the thread, out of memory for instance, the mailbox
 	 * thread is no longer counted, and the error goes to the caller. This actor
 	 * then runs nothing more: its count stays above zero, so no later {@code tell}
-	 * starts a mailbox thread.
+	 * unparks it.
 	 */
-	void startMailboxThread() {
+	private void startMailboxThread() {
 		Thread thread = mailboxThreadFactory.newThread(this::drainMailbox);
+		mailboxThread = thread;
 		try {
 			thread.start();
 		} catch (Throwable error) {
@@ -526,9 +520,8 @@ sealed class ActorCell implements ActorContext permits KeepAliveActorCell {
 	// ================================================================
 
 	/**
-	 * Enqueues {@code envelope}, and starts a mailbox thread if none is running,
-	 * unless {@code envelope} carries a message and this cell is no longer
-	 * accepting them.
+	 * Enqueues {@code envelope}, and wakes the mailbox thread if it waits, unless
+	 * {@code envelope} carries a message and this cell is no longer accepting them.
 	 *
 	 * <p>
 	 * A lifecycle envelope is exempt from that check: it is what runs this very
@@ -536,9 +529,11 @@ sealed class ActorCell implements ActorContext permits KeepAliveActorCell {
 	 * regardless of {@link #state}.
 	 *
 	 * <p>
-	 * The envelope is offered before it is counted, so a mailbox thread that counts
-	 * it always finds it. A {@code tell} that lands while a mailbox thread runs
-	 * only adds to the count, and that mailbox thread runs it before it ends.
+	 * The envelope is offered before it is counted, so the mailbox thread that
+	 * counts it always finds it. A {@code tell} that lands while the mailbox thread
+	 * runs only adds to the count, and the mailbox thread runs it before it waits.
+	 * The {@code tell} that takes the count from 0 unparks it. A thread not parked
+	 * yet keeps the permit, and does not park.
 	 *
 	 * @return whether the envelope was accepted: {@code false} for a message this
 	 *         cell no longer accepts
@@ -552,44 +547,41 @@ sealed class ActorCell implements ActorContext permits KeepAliveActorCell {
 		}
 		mailbox.offer(envelope);
 		if (pending.getAndIncrement() == 0) {
-			wakeMailboxThread();
+			LockSupport.unpark(mailboxThread);
 		}
 		return true;
 	}
 
 	/**
-	 * Called by the {@code tell} that takes {@link #pending} from 0 to 1. Here it
-	 * starts a new mailbox thread. {@link KeepAliveActorCell} wakes the waiting one
-	 * first.
+	 * Called by the mailbox thread once {@link #pending} is back to 0. Yields once,
+	 * then parks until the count is above 0, and returns {@code true}: the thread
+	 * runs again. Returns {@code false}, and the thread ends, once the cell is
+	 * stopped.
 	 */
-	void wakeMailboxThread() {
-		startMailboxThread();
+	private boolean awaitNextTell() {
+		if (state.get() == State.STOPPED) {
+			return false;
+		}
+		Thread.yield();
+		while (pending.get() == 0) {
+			LockSupport.park(this);
+			Thread.interrupted();
+		}
+		return true;
 	}
 
 	/**
-	 * Called by a mailbox thread once {@link #pending} is back to 0. Returns
-	 * {@code true} if a {@code tell} woke it, and it runs again. Here it returns
-	 * {@code false}: the mailbox thread ends. {@link KeepAliveActorCell} waits.
-	 */
-	boolean awaitNextTell() {
-		return false;
-	}
-
-	/**
-	 * One mailbox thread: runs one envelope per count of {@link #pending}, until
-	 * the count is back to 0, then ends, unless {@link #awaitNextTell()} says a
-	 * {@code tell} woke it: it then runs again. The count that {@link #start()}
-	 * holds finds no envelope of its own. Once this cell is {@link State#STOPPED},
-	 * the envelopes are only counted down, not run. A throwing envelope does not
-	 * end the mailbox thread — {@link #runEnvelope} already contains every failure.
+	 * The mailbox thread: runs one envelope per count of {@link #pending}, until
+	 * the count is back to 0, then waits in {@link #awaitNextTell()} and runs
+	 * again. The count that {@link #start()} holds finds no envelope of its own.
+	 * Once this cell is {@link State#STOPPED}, the envelopes are only counted down,
+	 * not run, and the thread ends. A throwing envelope does not end the mailbox
+	 * thread — {@link #runEnvelope} already contains every failure.
 	 * {@link Thread#interrupted()} is cleared after every envelope.
 	 *
 	 * <p>
 	 * When the count is back to 0 and this cell is {@link State#TERMINATING}, its
-	 * mailbox holds no more message: the mailbox thread then starts the cascade. If
-	 * a {@code tell} has already started the next mailbox thread, that mailbox
-	 * thread starts the cascade when it ends, after its envelopes, as a single
-	 * thread would.
+	 * mailbox holds no more message: the mailbox thread then starts the cascade.
 	 *
 	 * <p>
 	 * Once the wheel of its carrier has started, a mailbox thread binds that wheel,
@@ -680,15 +672,15 @@ sealed class ActorCell implements ActorContext permits KeepAliveActorCell {
 	/**
 	 * Begins the graceful cascading stop protocol on this cell: idempotent (a
 	 * second call, or a call on an already-terminating or already-stopped cell, is
-	 * a silent no-op) and — critically — starts a mailbox thread unconditionally,
-	 * even when its mailbox is already empty and no mailbox thread runs.
+	 * a silent no-op) and — critically — wakes the mailbox thread unconditionally,
+	 * even when its mailbox is already empty and the thread waits.
 	 *
 	 * <p>
 	 * That unconditional kick is not an edge case: stopping an <em>idle</em> actor
 	 * is the common case, and without it nothing would ever notice the state
-	 * change, since a mailbox thread only starts for an envelope that is actually
-	 * queued. Enqueuing a (no-op) lifecycle envelope here is what starts one, so
-	 * its end observes {@link State#TERMINATING} and proceeds to
+	 * change, since the mailbox thread only wakes for an envelope that is actually
+	 * queued. Enqueuing a (no-op) lifecycle envelope here is what wakes it, so the
+	 * end of its drain observes {@link State#TERMINATING} and proceeds to
 	 * {@link #tryFinishDraining()}.
 	 */
 	void beginStop() {
@@ -743,8 +735,8 @@ sealed class ActorCell implements ActorContext permits KeepAliveActorCell {
 	 * thread — that is how a parent's
 	 * {@code CompletableFuture.allOf(childrenTerminated)} cascade in
 	 * {@link #tryFinishDraining()} advances when this cell is the last child to
-	 * finish. Later mailbox threads observe {@link State#STOPPED} and run nothing;
-	 * there is no dispatcher to release.
+	 * finish. The mailbox thread then ends, and the envelopes still counted are
+	 * only counted down; there is no dispatcher to release.
 	 */
 	private void runFinalStop() {
 		try {

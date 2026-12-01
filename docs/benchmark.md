@@ -27,21 +27,26 @@ to its own thread.
 ### A skewed load
 
 By default, each request picks its key at random: a user, or a session. Each key goes to one
-actor: a group of the user benchmark, a container of the servlet one. Actor i starts on carrier
+actor: a group of the user benchmark, a container of the servlet one. Actor i is placed on carrier
 i % carriers: one per carrier, or several with the servlet's `--containers`. So each one gets the
 same share of the requests.
 
-With `--hot-carrier <pct>`, the load is skewed. The actors of carrier 0 get pct % of the requests.
-The other actors share the rest. pct is more than the even share of a carrier, 100 / carriers.
-With 10 carriers, 20 containers and `--hot-carrier 50`: containers 0 and 10 start on carrier 0 and
-get 25% each, the 18 others 2.8% each. The keys, their
+With `--hot-carrier <pct>`, the load is skewed. The actors placed on carrier 0 get pct % of the
+requests. The other actors share the rest. pct is more than the even share of a carrier,
+100 / carriers. With 10 carriers, 20 containers and `--hot-carrier 50`: containers 0 and 10 are
+placed on carrier 0 and get 25% each, the 18 others 2.8% each. Placed is a label
+([placement](api.md#9-placement)): under both schedulers, the busy actors may run on any carrier.
+The keys, their
 data and the actors stay the same: only the choice of the key changes. The `skew` line of the
 console says it.
 
 ## The runs
 
-**One run** = one JVM, one scheduler. 10 seconds of warm-up, then 20 seconds measured. Each server
-JVM has `-Xms2g -Xmx2g -XX:+AlwaysPreTouch`, G1, and a GC log. The servlet backend has 1g. The user
+**One run** = one JVM, one scheduler. 10 seconds of warm-up, then the load goes on until the JIT
+is quiet: its compile time grew by less than 20 ms over the last 2 s, read every 500 ms, at most 60 s
+more. The `jit` line of the console says how long. Then 20 seconds measured. Each server
+JVM has `-Xms2g -Xmx2g -XX:+AlwaysPreTouch`, G1, a GC log and a deopt log (`runs/*.deopt.log`,
+not published). The servlet backend has 1g. The user
 benchmark's epsilon run, the same run with no GC, has 12g and Epsilon.
 
 The main number is **cpu µs/req**: the JVM's CPU time, less the client threads', divided by the
@@ -49,8 +54,7 @@ requests answered.
 
 The console says **"not a measurement"** when the clients could not send at the rate, when some
 requests got no good answer in time, or when the clients sent too late (their send lag p99 is above
-half the time between two sends of a thread). A `jdk-pinned` run whose carriers the script could
-not pin is not a measurement either.
+half the time between two sends of a thread).
 
 **The rounds:** each scheduler gets `--rounds` rounds (2). A round: a measure at `--rate` (r1, r2),
 then a ramp (r1-ramp, r2-ramp). Round 1 also has the perf runs, between the two, one of each kind
@@ -63,12 +67,15 @@ scheduler before the next one starts.
 the rate starts at --rate. Each step:
   10 seconds measured
   2 s for the late answers of the step, then its report
-  "not a measurement" in the report: the ramp stops
+  "not a measurement": a retry line, the rate stays until the JIT is quiet, then the same
+    step again, one time
+  "not a measurement" twice in a row: the ramp stops
   the rate goes up by --step (20,000), a little every 100 ms over 3 seconds, thrown away
 ```
 
 Within a run, the server never restarts, and the rate never jumps. The highest rate kept up with by
-each run is the `max req/s` of the summary, as r1/r2.
+each run is the `max req/s` of the summary, as r1/r2. A step tried again counts by its last try;
+the ramp table says how many steps were tried again.
 
 ## The schedulers
 
@@ -80,19 +87,10 @@ MPSC scheduler   mode 4: each carrier has its own epoll
 jdk              mode 2: pollers that run as virtual threads
 ```
 
-Here, a scheduler is one of six names. Five come from the code: the four configs of the MPSC
-scheduler (`mpsc`, `mpsc-affine`, `mpsc-pinned`, `mpsc-affine-pinned`) and `jdk`. [The table of
-`schedulers.md`](schedulers.md) explains each one. The benchmarks add a sixth, `jdk-pinned`: `jdk`,
-with each carrier pinned to one CPU by the script (Linux only).
-
-`--schedulers` picks them, e.g. `scripts/bench-user.sh --schedulers mpsc,jdk`. The default depends
-on the build of the JDK ([the two builds](../mpsc-scheduler/README.md#the-jdk)):
-
-- `pr227` has `Thread.Affinity`: `mpsc`, `mpsc-affine`, `mpsc-affine-pinned` and `jdk`. It also
-  runs `mpsc-pinned` and `jdk-pinned` if asked.
-- `noaff` has none: `mpsc`. It also runs `jdk` and `jdk-pinned` if asked. The scripts refuse
-  the others before any run. There, with `mpsc`, the mailbox thread of an idle actor waits for the
-  next message ([the keep-alive](schedulers.md#the-keep-alive)).
+Here, a scheduler is one of two names: `mpsc`, the MPSC scheduler, and `jdk`, the JDK's default
+one. [The table of `schedulers.md`](schedulers.md) explains each one. Both run by default;
+`--schedulers` picks one, e.g. `scripts/bench-user.sh --schedulers mpsc`. Under both, the mailbox
+thread of an idle actor waits for the next message ([the keep-alive](schedulers.md#the-keep-alive)).
 
 ## The machine
 
@@ -100,7 +98,8 @@ on the build of the JDK ([the two builds](../mpsc-scheduler/README.md#the-jdk)):
 
 - **CPU:** AMD Ryzen 9 9950X (Zen 5), one socket.
 - **OS:** Linux 7.0 (Ubuntu).
-- **JDK:** the two builds above, from source. The `java` line of each summary names the commit.
+- **JDK:** the branch `mpsc-scheduler` of the Loom JDK, from source ([the JDK](../mpsc-scheduler/README.md#the-jdk)). The
+  `java` line of each summary names the commit.
 - **Setup:** turbo off (every core at 4.3 GHz), by `scripts/lib/linux-setup.sh`
   ([Running it](#running-it)). ITMT off, by a boot option (`amd_prefcore=disable`). The header of
   each summary shows both.
@@ -139,30 +138,32 @@ other CCD            -> through the Infinity Fabric slowest
 #### The layout
 
 ```
-carriers     CPUs 2-7,10-13              10 carriers: 6 on CCD0, 4 on CCD1, one per core (its SMT twin idle)
-clients      CPUs 0,1,16,17              cores 0 and 1 (CCD0)
-backend      CPUs 8,9,14,15,24,25,30,31  cores 8, 9, 14 and 15 (CCD1)
+server       CPUs 3-12              10 carriers: 5 on CCD0, 5 on CCD1, one per core (its SMT twin idle)
+spare        CPUs 2,18              core 2 (CCD0), both its CPUs: the probe runs there
+clients      CPUs 0,1,16,17         cores 0 and 1 (CCD0)
+backend      CPUs 13,14,15,29,30,31 cores 13, 14 and 15 (CCD1)
 ```
+
+The 16 cores are 10 carriers, 3 backend, 2 clients and 1 spare. The server JVM, with its GC and JIT threads,
+is pinned to the carrier CPUs only: the spare core is not its. The probe is pinned there.
 
 ## Running it
 
-Needs Linux, one of the two builds of the Loom JDK
-([how to build them](../mpsc-scheduler/README.md#the-jdk)), and `perf` (the script refuses to run on
+Needs Linux, the Loom JDK ([how to build it](../mpsc-scheduler/README.md#the-jdk)), and `perf` (the script refuses to run on
 Linux without it, unless `--no-perf`).
 
 ```sh
-sdk env                                 # 28-loom-pr227 (the build pr227), from .sdkmanrc;
+sdk env                                 # 28-loom-mpsc-scheduler, from .sdkmanrc;
                                         # or export JAVA_HOME
-                                        # noaff: sdk use java 28-loom-noaff
 mvn clean install                       # once
 scripts/bench-user.sh                   # the user benchmark; CPU lists of the AMD machine by default
 scripts/bench-servlet.sh                # the servlet benchmark
 scripts/publish.sh bench/user-<date>-<time> bench/servlet-<date>-<time>
-                                        # publish the runs, of one JDK or more: -> docs/results/<jdk>/
-scripts/bench-user.sh --hot-carrier 50  # the skewed load: the actors that start on carrier 0 get half the requests
+                                        # publish the runs: -> docs/results/<jdk>/
+scripts/bench-user.sh --hot-carrier 50  # the skewed load: the actors placed on carrier 0 get half the requests
 scripts/bench-servlet.sh --hot-carrier 50
-scripts/bench-full.sh                   # all the benchmarks of results/summary.md, both builds
-scripts/publish.sh bench/*              # publish the newest run of each benchmark
+scripts/bench-full.sh                   # all the benchmarks of results/summary.md
+scripts/publish.sh bench/*-<date>-<time>   # publish the runs of bench-full.sh: it prints this line
 ```
 
 Each script writes `bench/user-<date>-<time>/` or `bench/servlet-<date>-<time>/` (`--out` changes
@@ -200,13 +201,14 @@ Other scripts:
 
 ### Where things run
 
-Three options of both scripts, three CPU lists (commas and ranges: `2-7,10-13`), no CPU in two
+Four options of both scripts, four CPU lists (commas and ranges: `3-12`), no CPU in two
 lists. Defaults: the AMD machine ([The layout](#the-layout), above). `lscpu -e` shows each CPU's
 core and caches.
 
 | Option | Runs there |
 | --- | --- |
 | `--cpus-carriers` | one carrier per CPU; one CPU per core (the script refuses two CPUs of a core) |
+| `--cpus-spare` | the probe of the waits; the server does not use them. None on the core of a carrier; the default is the two CPUs of one core. Empty: the probe is not pinned |
 | `--cpus-client` | the load, one `LoadGenerator` thread per CPU |
 | `--cpus-backend` | the backend, its threads on these CPUs (one reactor per CPU by default, `--reactors`) |
 
@@ -216,11 +218,7 @@ Who pins what:
 server JVM                -> taskset on the carrier CPUs (by the script)
 backend JVM               -> taskset on the backend CPUs (by the script)
 client threads            -> pin themselves, to the client CPUs
-mpsc, mpsc-affine         -> carriers not pinned: they move between the carrier CPUs
-mpsc-pinned,              -> carriers pin themselves, one CPU each: carrier i on the i-th CPU of the
-mpsc-affine-pinned           server's mask
-jdk                       -> carriers not pinned: they move between the carrier CPUs
-jdk-pinned                -> each carrier pinned to one carrier CPU, by the script, during the warm-up
+mpsc, jdk                 -> carriers not pinned: they move between the carrier CPUs
 ```
 
 Elsewhere than Linux nothing is pinned: a smoke test of the script, not a measurement.
@@ -236,13 +234,12 @@ Elsewhere than Linux nothing is pinned: a smoke test of the script, not a measur
   client cannot hide a delay.
 - **Pinned clients:** the load stays off the carriers, and counts its own answers.
 - **One carrier per core:** two carriers on one core would share its L2.
-- **`taskset` on the JVM:** gives the carriers their CPU list, and keeps the GC and the JIT on the
-  carrier CPUs, away from the clients and the backend.
-- **`jdk-pinned`:** tells whether pinning alone makes the difference.
+- **`taskset` on the JVM:** gives the carriers their CPU list: the GC and the JIT run on the carrier
+  CPUs too, away from the clients, the backend and the probe.
 - **The skewed load:** in a real server, some keys are much busier than others. A pool cannot
   spread them: all the requests of a key go to its actor, which holds its data. So the carriers of
-  the busy actors do more. An actor that stays on its carrier cannot leave a busy one; a scheduler
-  that moves actors can. The skewed load shows what each scheduler does then.
+  the busy actors do more. A scheduler that moves actors can spread them. The skewed load shows
+  what each scheduler does then.
 - **A fair pool of connections:** a connection given back goes straight to the call that has waited
   the longest. So a call that arrives later cannot take it first.
 - **The connection given back last:** the connections in use stay in the caches.

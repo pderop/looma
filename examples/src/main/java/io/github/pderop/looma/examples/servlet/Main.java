@@ -32,7 +32,9 @@ import io.github.pderop.looma.Placement;
 import io.github.pderop.looma.SpawnOptions;
 import io.github.pderop.looma.examples.utils.BackendCpu;
 import io.github.pderop.looma.examples.utils.ClientAffinity;
+import io.github.pderop.looma.examples.utils.JitWatch;
 import io.github.pderop.looma.examples.utils.LoadGenerator;
+import io.github.pderop.looma.examples.utils.RampStep;
 import io.github.pderop.looma.examples.utils.SkewedLoad;
 
 /**
@@ -53,22 +55,25 @@ import io.github.pderop.looma.examples.utils.SkewedLoad;
  *
  * One JVM makes either a measure or a ramp. First, the warm-up: the rate goes
  * up from a tenth of {@code servlet.rate} to {@code servlet.rate}, over
- * {@code servlet.warmupSeconds}. Then:
+ * {@code servlet.warmupSeconds}. The rate then stays, until the JIT is quiet
+ * (see {@link JitWatch}), for at most {@code servlet.jitWaitMaxSeconds} (60, 0
+ * for no wait). Then:
  *
  * <pre>
  * the measure: servlet.measureSeconds at servlet.rate, then the report
  * the ramp, with servlet.step:
  *   each step, from servlet.rate: servlet.stepSeconds measured, then the report
- *   "not a measurement": the ramp stops
+ *   "not a measurement": once the JIT is quiet, the same step again, once
+ *   (RampStep)
+ *   "not a measurement" twice in a row: the ramp stops
  *   the rate goes up by servlet.step, little by little over
  *   servlet.settleSeconds, unmeasured
  * </pre>
  *
  * {@code servlet.maxRate} stops the ramp after that rate. The other properties
  * are {@code servlet.carriers}, {@code servlet.containers} (a multiple of the
- * carriers, default one per carrier), {@code servlet.scheduler} ({@code mpsc},
- * {@code mpsc-affine}, {@code mpsc-pinned}, {@code mpsc-affine-pinned} or
- * {@code jdk}), {@code servlet.backendHost}, {@code servlet.backendPort},
+ * carriers, default one per carrier), {@code servlet.scheduler} ({@code mpsc}
+ * or {@code jdk}), {@code servlet.backendHost}, {@code servlet.backendPort},
  * {@code bench.connections}, {@code servlet.sessions},
  * {@code servlet.products}, {@code servlet.cartMax}, {@code servlet.recentMax},
  * {@code servlet.hotCarrier} (see {@link SkewedLoad}),
@@ -79,6 +84,9 @@ import io.github.pderop.looma.examples.utils.SkewedLoad;
 public final class Main {
 
 	private static final int WARMUP_SECONDS = Integer.getInteger("servlet.warmupSeconds", 10);
+
+	/** After the warm-up, the longest wait for the JIT to be quiet. 0: none. */
+	private static final int JIT_WAIT_MAX_SECONDS = Integer.getInteger("servlet.jitWaitMaxSeconds", 60);
 
 	private static final int MEASURE_SECONDS = Integer.getInteger("servlet.measureSeconds", 20);
 
@@ -248,13 +256,14 @@ public final class Main {
 		// scripts/bench-servlet.sh waits for this line before the warm-up.
 		if (step > 0) {
 			System.out.printf(Locale.ROOT,
-					"window       %ds warm-up, then a ramp from %,d req/s, %,d more at each step%s; at each step"
-							+ " %ds measured and %ds to go up to it%n%n",
-					WARMUP_SECONDS, rate, step, maxRate > 0 ? String.format(Locale.ROOT, ", up to %,d", maxRate) : "",
+					"window       %ds warm-up, up to %ds more for the JIT, then a ramp from %,d req/s, %,d more at"
+							+ " each step%s; at each step %ds measured and %ds to go up to it%n%n",
+					WARMUP_SECONDS, JIT_WAIT_MAX_SECONDS, rate, step,
+					maxRate > 0 ? String.format(Locale.ROOT, ", up to %,d", maxRate) : "",
 					STEP_SECONDS, SETTLE_SECONDS);
 		} else {
-			System.out.printf(Locale.ROOT, "window       %ds warm-up, %ds measured%n%n", WARMUP_SECONDS,
-					MEASURE_SECONDS);
+			System.out.printf(Locale.ROOT, "window       %ds warm-up, up to %ds more for the JIT, %ds measured%n%n",
+					WARMUP_SECONDS, JIT_WAIT_MAX_SECONDS, MEASURE_SECONDS);
 		}
 		System.out.flush();
 
@@ -264,6 +273,9 @@ public final class Main {
 		// measure.
 		load.cpuNanos();
 		rampTo(server, load, Math.max(1, rate / 10), rate, WARMUP_SECONDS);
+		// The same ticks as the warm-up, until the JIT is quiet.
+		System.out.println(JitWatch.awaitQuiet(JIT_WAIT_MAX_SECONDS, () -> server.fraudStats(true)).line());
+		System.out.flush();
 
 		if (step > 0) {
 			ramp(server, load, backendCpu, rate, step, maxRate);
@@ -296,30 +308,19 @@ public final class Main {
 	/**
 	 * The ramp: the rate starts at {@code rate} and goes up by {@code step} at each
 	 * step, until a step is not kept up with, or above {@code maxRate} (0: no
-	 * limit). The last line says the highest rate kept up with.
+	 * limit). A step missed is tried again: see {@link RampStep}. The last line
+	 * says the highest rate kept up with.
 	 */
 	private static void ramp(Running server, LoadGenerator<?> load, BackendCpu backendCpu, long rate, long step,
-			long maxRate) throws InterruptedException {
+			long maxRate) throws Exception {
 		long held = 0;
 		for (long next = rate; maxRate == 0 || next <= maxRate; next += step) {
 			if (next != rate) {
 				rampTo(server, load, next - step, next, SETTLE_SECONDS);
 			}
-			// scripts/bench-servlet.sh shows this line as the ramp goes.
-			System.out.printf(Locale.ROOT, "step         %,d req/s, %ds measured%n", next, STEP_SECONDS);
-			System.out.flush();
-			// The snapshot first: its ask to the detectors stays out of the window.
-			Usage usage = Usage.start(server, load, backendCpu);
-			LoadGenerator.Window window = load.startMeasuring();
-			TimeUnit.SECONDS.sleep(STEP_SECONDS);
-			load.stopMeasuring();
-			usage.stop(server, load, backendCpu);
-
-			// The late answers of the step. The next step's rate waits for its report.
-			TimeUnit.SECONDS.sleep(LATE_ANSWER_SECONDS);
-			printReport(load.answered(window), usage);
-			backendCpu.print(usage.backendTicks, usage.elapsed);
-			boolean keptUp = load.printReport(window, next, usage.elapsed);
+			long stepRate = next;
+			boolean keptUp = RampStep.run(stepRate, JIT_WAIT_MAX_SECONDS,
+					retry -> step(server, load, backendCpu, stepRate, retry), () -> server.fraudStats(true));
 			System.out.println();
 			System.out.flush();
 			if (!keptUp) {
@@ -330,6 +331,32 @@ public final class Main {
 		System.out.printf(Locale.ROOT, "ramp         kept up with %s%n",
 				held > 0 ? String.format(Locale.ROOT, "%,d req/s", held) : "none");
 		System.out.flush();
+	}
+
+	/**
+	 * One try of a step of the ramp: measures {@link #STEP_SECONDS} at
+	 * {@code rate}, waits for the late answers, and prints the report. Returns
+	 * whether the rate was kept up with.
+	 */
+	private static boolean step(Running server, LoadGenerator<?> load, BackendCpu backendCpu, long rate, int retry)
+			throws InterruptedException {
+		// scripts/bench-servlet.sh shows this line as the ramp goes.
+		System.out.println(RampStep.line(rate, STEP_SECONDS, retry));
+		System.out.flush();
+		// The snapshot first: its ask to the detectors stays out of the window.
+		Usage usage = Usage.start(server, load, backendCpu);
+		LoadGenerator.Window window = load.startMeasuring();
+		TimeUnit.SECONDS.sleep(STEP_SECONDS);
+		load.stopMeasuring();
+		usage.stop(server, load, backendCpu);
+
+		// The late answers of the step. The next step's rate waits for its report.
+		TimeUnit.SECONDS.sleep(LATE_ANSWER_SECONDS);
+		printReport(load.answered(window), usage);
+		backendCpu.print(usage.backendTicks, usage.elapsed);
+		boolean keptUp = load.printReport(window, rate, usage.elapsed);
+		System.out.flush();
+		return keptUp;
 	}
 
 	/**
@@ -414,13 +441,9 @@ public final class Main {
 	private static Carriers carriers(String scheduler, int count) {
 		return switch (scheduler) {
 			case "mpsc" -> Carriers.mpsc(count);
-			case "mpsc-affine" -> Carriers.mpsc(count).affine(true);
-			case "mpsc-pinned" -> Carriers.mpsc(count).pinned(true);
-			case "mpsc-affine-pinned" -> Carriers.mpsc(count).affine(true).pinned(true);
 			case "jdk" -> Carriers.builtin(count);
 			default -> throw new IllegalArgumentException(
-					"servlet.scheduler must be mpsc, mpsc-affine, mpsc-pinned, mpsc-affine-pinned or jdk,"
-							+ " not '" + scheduler + "'");
+					"servlet.scheduler must be mpsc or jdk, not '" + scheduler + "'");
 		};
 	}
 

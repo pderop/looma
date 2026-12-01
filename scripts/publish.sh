@@ -14,7 +14,7 @@ set -euo pipefail
 
 usage() {
 	cat <<'USAGE'
-Usage: scripts/publish.sh [-n] <bench-dir>...
+Usage: scripts/publish.sh [-n] [--jdk <name>] <bench-dir>...
 
 Copies, from each <bench-dir>, the output directory of scripts/bench-user.sh or
 scripts/bench-servlet.sh:
@@ -30,8 +30,11 @@ into docs/results/<jdk>/<bench>/: user or servlet, or user-skewed or servlet-ske
 with a skewed load (--hot-carrier). The folder of each benchmark given is removed first; the other
 benchmarks of the JDK, and the other JDKs, stay.
 
-<jdk> is the name of the JDK build, from the `java` line of the summary: the part before the commit.
-"build 28-internal-noaff-<commit>" gives noaff. The runs may come from several JDKs. Of two
+<jdk> is the name of the JDK, the branch of the Loom JDK that was benchmarked: mpsc-scheduler,
+mpsc-scheduler-hybrid. --jdk <name> gives it. Without it, it comes from the `java` line of the
+summary: the part before the commit, so "build 28-internal-mpsc-scheduler-<commit>" gives
+mpsc-scheduler. A build with no commit keeps its whole name. With --jdk, all the runs given
+are of that JDK: publish the runs of two JDKs in two calls. Of two
 runs of one benchmark on one JDK, the newer one is kept, by the date line of its summary. What
 is not a finished campaign is skipped: bench/* works. All must come from the same CPU as what
 stays published.
@@ -52,6 +55,7 @@ The perf data files are not copied: they are big, and only perf on the machine t
 read them.
 
   -n        Dry run: print what would be copied, copy nothing.
+  --jdk     The name of the JDK, for the folder of docs/results/.
 USAGE
 }
 
@@ -60,27 +64,37 @@ die() {
 	exit 1
 }
 
-DRY=0
-case ${1:-} in
-	-h | --help) usage; exit 0 ;;
-	-n) DRY=1; shift ;;
-esac
+DRY=0 JDK_NAME=
+while (($#)); do
+	case $1 in
+		-h | --help) usage; exit 0 ;;
+		-n) DRY=1; shift ;;
+		--jdk) [ $# -ge 2 ] || die "--jdk needs a name"; JDK_NAME=$2; shift 2 ;;
+		*) break ;;
+	esac
+done
 [ $# -ge 1 ] || { usage >&2; exit 1; }
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 RESULTS=docs/results
 
+# WAIT_LIMIT, shared with scripts/charts.sh.
+. "$ROOT/scripts/lib/summary.sh"
+
 # cpu_of <summary>: "cpu model    AMD Ryzen 9 9950X 16-Core Processor" gives the model.
 cpu_of() { sed -n 's/^cpu model *//p' "$1" | head -1; }
 
-# jdk_of <summary>: "java   OpenJDK Runtime Environment (build 28-internal-noaff-<commit>)" gives
-# noaff. The commit is left out: a new commit of the same build replaces its folder.
+# jdk_of <summary>: --jdk gives the name. Else "java   OpenJDK Runtime Environment (build
+# 28-internal-mpsc-scheduler-<commit>)" gives mpsc-scheduler. The commit is left out: a new commit of the same build replaces its folder. A build
+# with no commit keeps its whole name: 28-internal-loom gives loom.
 jdk_of() {
+	[ -z "$JDK_NAME" ] || { echo "$JDK_NAME"; return; }
 	sed -n 's/^java *//p' "$1" | head -1 |
-		sed -n 's/.*(build [^ ]*-internal-\([A-Za-z0-9._]*\)[-)].*/\1/p'
+		sed -n 's/.*(build [^ ]*-internal-\([A-Za-z0-9._-]*\)).*/\1/p' |
+		sed 's/-[0-9a-f]\{7,\}$//'
 }
 
-# build_of <summary>: the build of its java line, with its commit: 28-internal-noaff-<commit>.
+# build_of <summary>: the build of its java line, with its commit: 28-internal-mpsc-scheduler-<commit>.
 build_of() { sed -n 's/^java .*(build \([^ )]*\).*/\1/p' "$1" | head -1; }
 
 # kernel_of <summary>: "host   gabuzo-amd, Linux 7.0.0-43-generic" gives 7.0.0-43-generic.
@@ -244,6 +258,51 @@ glance_section() {
 	echo
 }
 
+# waits_section <jdk> <bench>...: the table of the carrier waits of the benchmarks of the JDK that are
+# published: one row per scheduler (and per case and depth, for user), the runs of the section Carrier
+# waits of each summary added up. Nothing if no summary has the section.
+waits_section() {
+	local dest=$RESULTS/$1 files=() b
+	shift
+	for b in "$@"; do
+		[ -f "$dest/$b/summary.md" ] && grep -q '^## Carrier waits' "$dest/$b/summary.md" && files+=("$dest/$b/summary.md")
+	done
+	((${#files[@]} > 0)) || return 0
+	echo "## Carrier waits"
+	echo
+	echo "| benchmark | case | scheduler | runs | samples waiting >= $WAIT_LIMIT% | samples | worst sample |"
+	echo "|---|---|---|---|---|---|---|"
+	awk -F'|' '
+		function trim(v) { gsub(/^ +| +$/, "", v); return v }
+		FNR == 1 { b = FILENAME; sub(/\/summary\.md$/, "", b); sub(/.*\//, "", b); sect = ""; user = 0 }
+		/^## / { sect = $0; next }
+		sect != "## Carrier waits" || !/^\|/ { next }
+		/^\| *(case|scheduler) *\|/ { user = trim($2) == "case"; next }
+		/^\|-/ { next }
+		{
+			if (user) { c = trim($2) (trim($4) == "" ? "" : ", depth " trim($4)); s = trim($3); o = 5 }
+			else { c = ""; s = trim($2); o = 3 }
+			k = b SUBSEP c SUBSEP s
+			if (!(k in runs)) { order[++n] = k }
+			runs[k]++
+			samples[k] += trim($(o + 2)); waiting[k] += trim($(o + 3))
+			w = trim($(o + 4)); sub(/%.*/, "", w)
+			if (w + 0 > worst[k]) worst[k] = w + 0
+		}
+		END {
+			for (i = 1; i <= n; i++) {
+				k = order[i]; split(k, a, SUBSEP)
+				printf "| %s | %s | %s | %d | %d | %d | %d%% |\n", a[1], a[2], a[3], runs[k], waiting[k], samples[k], worst[k]
+			}
+		}' "${files[@]}"
+	echo
+	echo "Each row adds up the runs, measures and ramps, of the section Carrier waits of the summary of its"
+	echo "benchmark, which says how a sample is counted: a carrier over 100 ms. samples waiting >= $WAIT_LIMIT%: the"
+	echo "samples in which a carrier waited for a CPU for at least $WAIT_LIMIT% of the interval, as when two"
+	echo "carriers share one CPU. worst sample: the highest share of one interval spent waiting."
+	echo
+}
+
 # jdk_summary <jdk>: the summary.md of a JDK: the machine, from the header of its first summary
 # without the lines that can differ from one benchmark to the next, then the date, build and kernel
 # of each benchmark, one table of both benchmarks, one of both under a skewed load, then the
@@ -271,6 +330,7 @@ jdk_summary() {
 	echo
 	glance_section "At a glance" "$1" user servlet
 	glance_section "At a glance, skewed load" "$1" user-skewed servlet-skewed
+	waits_section "$1" user servlet user-skewed servlet-skewed
 	# The schedulers, as the At a glance of the first summary describes them.
 	awk '/^## / { p = 0 } /^#+ The schedulers/ { p = 1 }
 		# A blank line only before a line that is not blank: none at the end.
@@ -337,6 +397,22 @@ results_summary() {
 	rm -r "$tmp"
 }
 
+# refresh_summary <dir>: writes again the tables of <dir>/summary.md from the files of its runs, with
+# the command of its header and --summary-only (nothing is run), so that the tables follow the
+# scripts of today, the Carrier waits among them.
+refresh_summary() {
+	local -a words out=()
+	local w prev=
+	read -ra words <<<"$(sed -n 's/^command  *//p' "$1/summary.md" | head -1)"
+	[ "${#words[@]}" -gt 0 ] || die "$1/summary.md: no line command in its header"
+	for w in "${words[@]}"; do
+		if [ "$prev" = --out ]; then w=$1; fi
+		out+=("$w"); prev=$w
+	done
+	echo "  $1: tables written again (${out[0]} --summary-only)"
+	"${out[@]}" --summary-only >/dev/null
+}
+
 cd "$ROOT"
 # A benchmark given replaces its published folder: the old folder is removed first, so that none of
 # its files stays. The other benchmark of the JDK, and the other JDKs, stay.
@@ -348,6 +424,7 @@ for i in "${!DIRS[@]}"; do
 	fi
 	echo "$([ "$DRY" = 1 ] && echo "would copy" || echo "copied"):"
 	[ "$DRY" = 1 ] || mkdir -p "$DEST/$b/runs"
+	[ "$DRY" = 1 ] || refresh_summary "$dir"
 	copy_summary "$dir/summary.md" "$b/summary.md"
 	for f in "$dir"/*-c2c-*.txt "$dir"/*-walk-*.txt; do
 		[ -e "$f" ] || continue
@@ -359,7 +436,9 @@ for i in "${!DIRS[@]}"; do
 		fi
 		copy "$f" "$b/$(basename "$f")"
 	done
-	for f in "$dir"/runs/*.out "$dir"/runs/*.gc.log "$dir"/runs/*-stat-*.csv; do
+	# The recording of perf sched (.data) and its log are not published: they are several GB.
+	for f in "$dir"/runs/*.out "$dir"/runs/*.gc.log "$dir"/runs/*-stat-*.csv "$dir"/runs/*.schedstat.csv \
+		"$dir"/runs/*.perf-sched.latency "$dir"/runs/*.perf-sched.waits; do
 		[ -e "$f" ] || continue
 		copy "$f" "$b/runs/$(basename "$f")"
 	done

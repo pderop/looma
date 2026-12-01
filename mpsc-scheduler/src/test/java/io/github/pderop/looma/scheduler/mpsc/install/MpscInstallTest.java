@@ -18,7 +18,6 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import io.github.pderop.looma.ActorSystem;
-import io.github.pderop.looma.scheduler.mpsc.JdkSupport;
 import io.github.pderop.looma.Carriers;
 import io.github.pderop.looma.spi.ActorScheduler;
 
@@ -34,8 +33,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * {@code Carriers.mpsc(n)}: the MPSC scheduler with no carrier pinned, and no
- * actor kept on its carrier. One fresh JVM for this class.
+ * {@code Carriers.mpsc(n)}: the MPSC scheduler, installed by Looma. One fresh
+ * JVM for this class.
  *
  * <p>
  * Every test asks for {@link #CARRIERS} first: the first one to run installs
@@ -65,13 +64,11 @@ class MpscInstallTest {
 		assertEquals("true", System.getProperty("jdk.virtualThreadScheduler.mpscSteal"));
 		assertEquals("3", System.getProperty("jdk.virtualThreadScheduler.parallelism"));
 		assertFalse(system.scheduler().mailboxThreadsStayOnCarrier());
-		// Kept alive only on a JDK without Thread.Affinity.
-		assertEquals(!JdkSupport.hasThreadAffinity(), system.scheduler().keepMailboxThreadsAlive());
 	}
 
-	/** A mailbox thread is made like an offloaded one: with no affinity. */
+	/** A mailbox thread is made like an offloaded one. */
 	@Test
-	void mailboxThreadsHaveNoAffinity() {
+	void mailboxThreadsAreMadeLikeOffloadedOnes() {
 		system = ActorSystem.builder().carriers(CARRIERS).build();
 		ActorScheduler scheduler = system.scheduler();
 
@@ -82,13 +79,44 @@ class MpscInstallTest {
 	}
 
 	@Test
-	void anotherSettingIsRefused() {
+	void anotherCountIsRefused() {
 		ActorSystem.builder().carriers(CARRIERS).build().shutdown();
 
 		IllegalStateException e = assertThrows(IllegalStateException.class,
-				() -> ActorSystem.builder().carriers(Carriers.mpsc(3).affine(true)).build());
+				() -> ActorSystem.builder().carriers(Carriers.mpsc(4)).build());
 
 		assertTrue(e.getMessage().contains("already installed"), e.getMessage());
+	}
+
+	/** A system built without carriers(...) finds the pool installed before. */
+	@Test
+	void discoveryFindsTheInstalledPool() {
+		ActorSystem.builder().carriers(CARRIERS).build().shutdown();
+
+		system = ActorSystem.builder().build();
+
+		assertEquals(3, system.carrierCount());
+		assertEquals("MpscActorScheduler", system.scheduler().getClass().getSimpleName());
+	}
+
+	@Test
+	void anotherKindOfPoolIsRefused() {
+		ActorSystem.builder().carriers(CARRIERS).build().shutdown();
+
+		IllegalStateException e = assertThrows(IllegalStateException.class,
+				() -> ActorSystem.builder().carriers(Carriers.builtin(3)).build());
+
+		assertTrue(e.getMessage().contains("already installed"), e.getMessage());
+	}
+
+	/** affine and pinned have no effect: the same pool. */
+	@Test
+	void affineAndPinnedAreTheSamePool() {
+		ActorSystem.builder().carriers(CARRIERS).build().shutdown();
+
+		system = ActorSystem.builder().carriers(Carriers.mpsc(3).affine(true).pinned(true)).build();
+
+		assertEquals(3, system.carrierCount());
 	}
 
 	@Test

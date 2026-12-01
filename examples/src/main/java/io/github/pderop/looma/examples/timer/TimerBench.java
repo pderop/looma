@@ -38,6 +38,7 @@ import io.github.pderop.looma.ActorRef;
 import io.github.pderop.looma.ActorSystem;
 import io.github.pderop.looma.Carriers;
 import io.github.pderop.looma.Message;
+import io.github.pderop.looma.examples.utils.JitWatch;
 
 /**
  * Compares the timer wheel of Looma with a ScheduledThreadPoolExecutor. Run it
@@ -74,7 +75,9 @@ import io.github.pderop.looma.Message;
  * Other properties: {@code timer.rate} (timers per second, all carriers
  * together), {@code timer.delayMillis}, {@code timer.tickMillis},
  * {@code timer.carriers}, {@code timer.targets} (per carrier),
- * {@code timer.warmupSeconds} and {@code timer.measureSeconds}.
+ * {@code timer.warmupSeconds}, {@code timer.jitWaitMaxSeconds} (after the
+ * warm-up, the longest wait for the JIT to be quiet, see {@link JitWatch}; 60,
+ * 0 for no wait) and {@code timer.measureSeconds}.
  */
 public final class TimerBench {
 
@@ -250,6 +253,7 @@ public final class TimerBench {
 		String mode = System.getProperty("timer.mode", "wheel");
 		String scenario = System.getProperty("timer.scenario", "expire");
 		int warmup = Integer.getInteger("timer.warmupSeconds", 10);
+		int jitWaitMax = Integer.getInteger("timer.jitWaitMaxSeconds", 60);
 		int measure = Integer.getInteger("timer.measureSeconds", 15);
 		if (!mode.equals("wheel") && !mode.equals("jdk")) {
 			throw new IllegalArgumentException("timer.mode must be wheel or jdk, not " + mode);
@@ -261,12 +265,11 @@ public final class TimerBench {
 		// First, before any virtual thread starts: the JVM picks its scheduler when
 		// the first one starts.
 		ActorSystem system = ActorSystem.builder()
-				.carriers(Carriers.mpsc(carriers).affine(true).pinned(true))
+				.carriers(Carriers.mpsc(carriers))
 				.timerTick(Duration.ofMillis(tickMillis))
 				.build();
 
-		// The worker takes back main's CPUs when it starts, whatever thread starts
-		// it. So it comes from the platform thread factory of the scheduler.
+		// The worker is a platform thread of the scheduler's factory.
 		ScheduledThreadPoolExecutor executor = null;
 		if (mode.equals("jdk")) {
 			ThreadFactory base = system.scheduler().platformThreadFactory();
@@ -300,12 +303,15 @@ public final class TimerBench {
 			System.out.println(
 					"note         executor: setRemoveOnCancelPolicy(true), a cancelled guard leaves the queue at once");
 		}
-		System.out.printf(Locale.ROOT, "window       %ds warm-up, %ds measured%n", warmup, measure);
+		System.out.printf(Locale.ROOT, "window       %ds warm-up, up to %ds more for the JIT, %ds measured%n", warmup,
+				jitWaitMax, measure);
 
 		AtomicBoolean stop = new AtomicBoolean();
 		Thread driver = Thread.ofPlatform().name("timer-driver").start(() -> drive(shared, drivers, rate, stop));
 
 		TimeUnit.SECONDS.sleep(warmup);
+		System.out.println(JitWatch.awaitQuiet(jitWaitMax, () -> {
+		}).line());
 		shared.lateness.reset();
 		shared.measuring = true;
 		// scripts/bench-timer.sh starts perf from this line.

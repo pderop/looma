@@ -16,7 +16,8 @@ usage() {
 	cat <<'USAGE'
 Usage: scripts/bench-timer.sh [options]
 
-Each run is one JVM, pinned with taskset. It warms up, then measures. perf counts the threads of
+Each run is one JVM, pinned with taskset. It warms up, waits until the JIT is quiet (at most 60 s),
+then measures. perf counts the threads of
 the JVM during the measure, minus 2 s at each end. The benchmark is open loop: every millisecond
 a driver thread tells one driver actor per carrier how many timers to arm, at the rate asked,
 whatever happens to them. Each driver actor arms its timers while it handles that message, on
@@ -121,7 +122,8 @@ perf_counts() {
 	printf 'java         %s\n' "$("$JAVA" -version 2>&1 | sed -n 2p)"
 	printf 'jvm          %d carriers, on CPUs %s\n' "$CARRIERS" "$CPU_LIST"
 	printf 'timers       delay %s ms\n' "$DELAY"
-	printf 'window       %ds warm-up, %ds measured; perf counts %ds of it\n' "$WARMUP" "$MEASURE" "$WINDOW"
+	printf 'window       %ds warm-up, up to 60s more for the JIT, %ds measured; perf counts %ds of it\n' \
+		"$WARMUP" "$MEASURE" "$WINDOW"
 	scripts/lib/linux-setup.sh --check 2>&1 | sed -n '2,6p'
 	echo '```'
 	echo

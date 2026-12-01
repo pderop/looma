@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -38,27 +38,12 @@ class CarriersTest {
 	}
 
 	@Test
-	void mpscIsNeitherPinnedNorAffineUnlessAsked() {
+	void affineAndPinnedHaveNoEffect() {
 		Carriers.Mpsc mpsc = Carriers.mpsc(4);
-		assertFalse(mpsc.pinned());
-		assertFalse(mpsc.affine());
-
-		Carriers.Mpsc both = mpsc.pinned(true).affine(true);
-		assertTrue(both.pinned());
-		assertTrue(both.affine());
-		assertEquals(4, both.count());
-		assertEquals(mpsc, both.pinned(false).affine(false));
-	}
-
-	@Test
-	void eachSettingIsItsOwn() {
-		Carriers.Mpsc pinned = Carriers.mpsc(4).pinned(true);
-		assertFalse(pinned.affine());
-		Carriers.Mpsc affine = Carriers.mpsc(4).affine(true);
-		assertFalse(affine.pinned());
-		assertNotEquals(Carriers.mpsc(4), pinned);
-		assertNotEquals(Carriers.mpsc(4), affine);
-		assertNotEquals(pinned, affine);
+		assertSame(mpsc, mpsc.affine(true).pinned(true));
+		assertSame(mpsc, mpsc.affine(false).pinned(false));
+		assertFalse(mpsc.affine(true).affine());
+		assertFalse(mpsc.pinned(true).pinned());
 	}
 
 	@Test

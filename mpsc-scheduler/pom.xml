@@ -14,8 +14,8 @@
 
     <!--
         The adapter of the JDK's MPSC scheduler (openjdk/loom pull request 227) to Looma's SPI.
-        It needs that JDK, for Thread.Affinity, but no preview flag: Thread.Affinity is not a
-        preview API. It joins the reactor only under the loom-jdk profile of the root pom.
+        It needs that JDK, but no preview flag. It joins the reactor only under the loom-jdk
+        profile of the root pom.
     -->
     <properties>
         <java.version>28</java.version>
@@ -54,7 +54,7 @@
                             <goal>test</goal>
                         </goals>
                         <configuration>
-                            <argLine>--enable-native-access=ALL-UNNAMED -Djdk.virtualThreadScheduler.useMpsc=true -Djdk.virtualThreadScheduler.mpscSteal=true -Djdk.virtualThreadScheduler.parallelism=4</argLine>
+                            <argLine>-Djdk.virtualThreadScheduler.useMpsc=true -Djdk.virtualThreadScheduler.mpscSteal=true -Djdk.virtualThreadScheduler.parallelism=4</argLine>
                             <includes>
                                 <include>**/scheduler/mpsc/*Test.java</include>
                             </includes>
@@ -68,25 +68,9 @@
                             <goal>test</goal>
                         </goals>
                         <configuration>
-                            <argLine>--enable-native-access=ALL-UNNAMED</argLine>
                             <reuseForks>false</reuseForks>
                             <includes>
                                 <include>**/scheduler/mpsc/install/*Test.java</include>
-                            </includes>
-                        </configuration>
-                    </execution>
-                    <!-- The same install, in a JVM that refuses native calls: nothing is pinned. -->
-                    <execution>
-                        <id>no-native-access-test</id>
-                        <phase>test</phase>
-                        <goals>
-                            <goal>test</goal>
-                        </goals>
-                        <configuration>
-                            <argLine>--illegal-native-access=deny</argLine>
-                            <reuseForks>false</reuseForks>
-                            <includes>
-                                <include>**/scheduler/mpsc/nonative/*Test.java</include>
                             </includes>
                         </configuration>
                     </execution>

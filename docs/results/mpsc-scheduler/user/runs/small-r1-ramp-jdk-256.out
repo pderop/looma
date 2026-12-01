@@ -1,0 +1,305 @@
+scheduler    io.github.pderop.looma.impl.JdkActorScheduler, Builtin[parallelism=10]
+poller mode  not set
+groups       10, 8000 users each (~640 KiB), depth 256
+skew         none: each of the 10 groups (one per carrier) gets the same share of the requests
+load         150,000 req/s, 4 connection(s) on CPUs [0, 1, 16, 17]
+backend      127.0.0.1:8081, 8 connections per group
+window       10s warm-up, up to 60s more for the JIT, 20s measured
+
+jit          quiet after 2.0 s more: 2 ms of compiling over the last 2 s
+ramp         from 150,000 req/s, 20,000 more at each step; at each step 10s measured and 3s to go up to it
+
+step         150,000 req/s, 10s measured
+throughput   150,001 req/s
+cpu          44.19 us/req (6.63 cores busy) -- server: process minus clients
+client cpu   26.66 us/req (4.00 cores busy)
+migrations   61.8% of 46,885 sampled messages ran on another carrier than the one before
+backend cpu  0.78 CPUs busy
+latency      p50 41.1  p90 60.5  p99 90.0  p99.9 1923.1  max 3698.7 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         170,000 req/s, 10s measured
+throughput   170,003 req/s
+cpu          42.05 us/req (7.15 cores busy) -- server: process minus clients
+client cpu   23.52 us/req (4.00 cores busy)
+migrations   58.6% of 53,128 sampled messages ran on another carrier than the one before
+backend cpu  0.87 CPUs busy
+latency      p50 42.1  p90 64.8  p99 100.0  p99.9 2426.9  max 4436.0 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         190,000 req/s, 10s measured
+throughput   189,997 req/s
+cpu          39.43 us/req (7.49 cores busy) -- server: process minus clients
+client cpu   21.04 us/req (4.00 cores busy)
+migrations   55.1% of 59,376 sampled messages ran on another carrier than the one before
+backend cpu  0.97 CPUs busy
+latency      p50 43.2  p90 68.5  p99 107.8  p99.9 2580.5  max 4403.2 us (from the scheduled send)
+send lag     p50 0.1  p99 0.2 us (how late the clients sent)
+
+step         210,000 req/s, 10s measured
+throughput   209,997 req/s
+cpu          37.02 us/req (7.77 cores busy) -- server: process minus clients
+client cpu   19.04 us/req (4.00 cores busy)
+migrations   52.1% of 65,627 sampled messages ran on another carrier than the one before
+backend cpu  1.06 CPUs busy
+latency      p50 44.6  p90 73.1  p99 125.2  p99.9 2748.4  max 5054.5 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         230,000 req/s, 10s measured
+throughput   230,009 req/s
+cpu          34.92 us/req (8.03 cores busy) -- server: process minus clients
+client cpu   17.39 us/req (4.00 cores busy)
+migrations   48.9% of 71,879 sampled messages ran on another carrier than the one before
+backend cpu  1.15 CPUs busy
+latency      p50 46.1  p90 77.0  p99 133.1  p99.9 3201.0  max 5292.0 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         250,000 req/s, 10s measured
+throughput   250,000 req/s
+cpu          33.16 us/req (8.29 cores busy) -- server: process minus clients
+client cpu   16.00 us/req (4.00 cores busy)
+migrations   45.8% of 78,128 sampled messages ran on another carrier than the one before
+backend cpu  1.24 CPUs busy
+latency      p50 48.4  p90 82.4  p99 144.6  p99.9 2965.5  max 4853.8 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         270,000 req/s, 10s measured
+throughput   269,998 req/s
+cpu          31.59 us/req (8.53 cores busy) -- server: process minus clients
+client cpu   14.81 us/req (4.00 cores busy)
+migrations   42.5% of 84,381 sampled messages ran on another carrier than the one before
+backend cpu  1.33 CPUs busy
+latency      p50 51.6  p90 89.2  p99 156.9  p99.9 3026.9  max 4698.1 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         290,000 req/s, 10s measured
+throughput   290,005 req/s
+cpu          30.15 us/req (8.75 cores busy) -- server: process minus clients
+client cpu   13.79 us/req (4.00 cores busy)
+migrations   39.3% of 90,630 sampled messages ran on another carrier than the one before
+backend cpu  1.42 CPUs busy
+latency      p50 55.8  p90 97.8  p99 161.9  p99.9 2615.3  max 4534.3 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         310,000 req/s, 10s measured
+throughput   310,004 req/s
+cpu          28.83 us/req (8.94 cores busy) -- server: process minus clients
+client cpu   12.90 us/req (4.00 cores busy)
+migrations   35.9% of 96,884 sampled messages ran on another carrier than the one before
+backend cpu  1.50 CPUs busy
+latency      p50 60.4  p90 107.0  p99 177.5  p99.9 2746.4  max 5132.3 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         330,000 req/s, 10s measured
+throughput   330,007 req/s
+cpu          27.60 us/req (9.11 cores busy) -- server: process minus clients
+client cpu   12.12 us/req (4.00 cores busy)
+migrations   32.3% of 103,132 sampled messages ran on another carrier than the one before
+backend cpu  1.58 CPUs busy
+latency      p50 66.2  p90 117.7  p99 183.9  p99.9 755.7  max 5062.7 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         350,000 req/s, 10s measured
+throughput   349,990 req/s
+cpu          26.41 us/req (9.24 cores busy) -- server: process minus clients
+client cpu   11.43 us/req (4.00 cores busy)
+migrations   28.8% of 109,382 sampled messages ran on another carrier than the one before
+backend cpu  1.66 CPUs busy
+latency      p50 75.3  p90 133.4  p99 202.9  p99.9 298.5  max 3553.3 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         370,000 req/s, 10s measured
+throughput   369,989 req/s
+cpu          25.30 us/req (9.36 cores busy) -- server: process minus clients
+client cpu   10.81 us/req (4.00 cores busy)
+migrations   24.6% of 115,629 sampled messages ran on another carrier than the one before
+backend cpu  1.73 CPUs busy
+latency      p50 88.5  p90 154.1  p99 230.1  p99.9 340.7  max 3817.5 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         390,000 req/s, 10s measured
+throughput   390,032 req/s
+cpu          24.26 us/req (9.46 cores busy) -- server: process minus clients
+client cpu   10.25 us/req (4.00 cores busy)
+migrations   21.1% of 121,895 sampled messages ran on another carrier than the one before
+backend cpu  1.80 CPUs busy
+latency      p50 106.9  p90 181.4  p99 263.7  p99.9 401.4  max 4812.8 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         410,000 req/s, 10s measured
+throughput   410,010 req/s
+cpu          23.36 us/req (9.58 cores busy) -- server: process minus clients
+client cpu   9.75 us/req (4.00 cores busy)
+migrations   17.7% of 128,141 sampled messages ran on another carrier than the one before
+backend cpu  1.87 CPUs busy
+latency      p50 125.2  p90 209.2  p99 300.3  p99.9 541.7  max 7450.6 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         430,000 req/s, 10s measured
+throughput   430,015 req/s
+cpu          22.56 us/req (9.70 cores busy) -- server: process minus clients
+client cpu   9.30 us/req (4.00 cores busy)
+migrations   14.6% of 134,393 sampled messages ran on another carrier than the one before
+backend cpu  1.95 CPUs busy
+latency      p50 143.6  p90 240.1  p99 347.1  p99.9 668.7  max 4636.7 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         450,000 req/s, 10s measured
+throughput   449,999 req/s
+cpu          21.63 us/req (9.73 cores busy) -- server: process minus clients
+client cpu   8.89 us/req (4.00 cores busy)
+migrations   12.1% of 140,635 sampled messages ran on another carrier than the one before
+backend cpu  2.01 CPUs busy
+latency      p50 185.6  p90 295.4  p99 416.8  p99.9 672.3  max 4767.7 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         470,000 req/s, 10s measured
+throughput   469,975 req/s
+cpu          20.86 us/req (9.80 cores busy) -- server: process minus clients
+client cpu   8.51 us/req (4.00 cores busy)
+migrations   9.4% of 146,881 sampled messages ran on another carrier than the one before
+backend cpu  2.10 CPUs busy
+latency      p50 221.6  p90 351.7  p99 496.6  p99.9 843.3  max 7196.7 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         490,000 req/s, 10s measured
+throughput   490,014 req/s
+cpu          20.09 us/req (9.84 cores busy) -- server: process minus clients
+client cpu   8.16 us/req (4.00 cores busy)
+migrations   7.4% of 153,151 sampled messages ran on another carrier than the one before
+backend cpu  2.17 CPUs busy
+latency      p50 275.7  p90 434.4  p99 623.1  p99.9 1100.8  max 6508.5 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         510,000 req/s, 10s measured
+throughput   509,993 req/s
+cpu          19.39 us/req (9.89 cores busy) -- server: process minus clients
+client cpu   7.84 us/req (4.00 cores busy)
+migrations   6.1% of 159,403 sampled messages ran on another carrier than the one before
+backend cpu  2.23 CPUs busy
+latency      p50 344.1  p90 539.1  p99 767.5  p99.9 1241.1  max 6475.8 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         530,000 req/s, 10s measured
+throughput   530,000 req/s
+cpu          18.73 us/req (9.92 cores busy) -- server: process minus clients
+client cpu   7.54 us/req (4.00 cores busy)
+migrations   4.9% of 165,686 sampled messages ran on another carrier than the one before
+backend cpu  2.30 CPUs busy
+latency      p50 414.2  p90 663.6  p99 997.4  p99.9 2125.8  max 5439.5 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         550,000 req/s, 10s measured
+throughput   550,024 req/s
+cpu          18.11 us/req (9.96 cores busy) -- server: process minus clients
+client cpu   7.27 us/req (4.00 cores busy)
+migrations   3.9% of 171,910 sampled messages ran on another carrier than the one before
+backend cpu  2.38 CPUs busy
+latency      p50 440.3  p90 726.5  p99 1132.5  p99.9 2025.5  max 6799.4 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         570,000 req/s, 10s measured
+throughput   569,965 req/s
+cpu          17.52 us/req (9.98 cores busy) -- server: process minus clients
+client cpu   7.01 us/req (4.00 cores busy)
+migrations   3.1% of 178,144 sampled messages ran on another carrier than the one before
+backend cpu  2.46 CPUs busy
+latency      p50 488.2  p90 796.2  p99 1240.1  p99.9 2117.6  max 6758.4 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         590,000 req/s, 10s measured
+throughput   589,954 req/s
+cpu          16.93 us/req (9.98 cores busy) -- server: process minus clients
+client cpu   6.78 us/req (4.00 cores busy)
+migrations   2.7% of 184,395 sampled messages ran on another carrier than the one before
+backend cpu  2.53 CPUs busy
+latency      p50 574.5  p90 950.3  p99 1595.4  p99.9 3055.6  max 6549.5 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         610,000 req/s, 10s measured
+throughput   610,021 req/s
+cpu          16.32 us/req (9.95 cores busy) -- server: process minus clients
+client cpu   6.55 us/req (4.00 cores busy)
+migrations   2.4% of 190,671 sampled messages ran on another carrier than the one before
+backend cpu  2.59 CPUs busy
+latency      p50 684.0  p90 1173.5  p99 2381.8  p99.9 3948.5  max 10141.7 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         630,000 req/s, 10s measured
+throughput   630,025 req/s
+cpu          15.86 us/req (9.99 cores busy) -- server: process minus clients
+client cpu   6.35 us/req (4.00 cores busy)
+migrations   2.5% of 196,922 sampled messages ran on another carrier than the one before
+backend cpu  2.65 CPUs busy
+latency      p50 939.0  p90 1778.7  p99 3340.3  p99.9 5046.3  max 8577.0 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         650,000 req/s, 10s measured
+throughput   650,001 req/s
+cpu          15.29 us/req (9.94 cores busy) -- server: process minus clients
+client cpu   6.15 us/req (4.00 cores busy)
+migrations   2.1% of 203,164 sampled messages ran on another carrier than the one before
+backend cpu  2.72 CPUs busy
+latency      p50 1093.6  p90 2226.2  p99 4313.1  p99.9 6787.1  max 11894.8 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         670,000 req/s, 10s measured
+throughput   669,938 req/s
+cpu          14.79 us/req (9.91 cores busy) -- server: process minus clients
+client cpu   5.97 us/req (4.00 cores busy)
+migrations   1.9% of 209,409 sampled messages ran on another carrier than the one before
+backend cpu  2.79 CPUs busy
+latency      p50 1231.9  p90 2658.3  p99 5468.2  p99.9 9240.6  max 12959.7 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         690,000 req/s, 10s measured
+throughput   689,972 req/s
+cpu          14.47 us/req (9.98 cores busy) -- server: process minus clients
+client cpu   5.79 us/req (4.00 cores busy)
+migrations   1.7% of 215,670 sampled messages ran on another carrier than the one before
+backend cpu  2.88 CPUs busy
+latency      p50 1315.8  p90 2781.2  p99 5640.2  p99.9 11321.3  max 19464.2 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         710,000 req/s, 10s measured
+throughput   710,063 req/s
+cpu          14.07 us/req (9.99 cores busy) -- server: process minus clients
+client cpu   5.63 us/req (4.00 cores busy)
+migrations   1.4% of 221,974 sampled messages ran on another carrier than the one before
+backend cpu  2.95 CPUs busy
+latency      p50 1584.1  p90 3113.0  p99 5640.2  p99.9 8286.2  max 12255.2 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         730,000 req/s, 10s measured
+throughput   729,941 req/s
+cpu          13.68 us/req (9.98 cores busy) -- server: process minus clients
+client cpu   5.47 us/req (3.99 cores busy)
+migrations   1.3% of 228,172 sampled messages ran on another carrier than the one before
+backend cpu  3.03 CPUs busy
+latency      p50 1808.4  p90 3618.8  p99 6836.2  p99.9 9838.6  max 13123.6 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+
+step         750,000 req/s, 10s measured
+throughput   749,897 req/s
+cpu          13.32 us/req (9.99 cores busy) -- server: process minus clients
+client cpu   5.33 us/req (4.00 cores busy)
+migrations   1.1% of 234,426 sampled messages ran on another carrier than the one before
+backend cpu  3.11 CPUs busy
+latency      p50 2077.7  p90 4206.6  p99 7753.7  p99.9 11706.4  max 15802.4 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+*** did not keep up with 750,000 req/s: sent 749,920 req/s, 1,269 dropped, 0 unanswered, 0 failed -- not a measurement ***
+
+retry        750,000 req/s, 1 of 1: not kept up with
+jit          quiet after 2.0 s more: 1 ms of compiling over the last 2 s
+
+step         750,000 req/s, 10s measured, retry 1 of 1
+throughput   749,943 req/s
+cpu          13.32 us/req (9.99 cores busy) -- server: process minus clients
+client cpu   5.33 us/req (4.00 cores busy)
+migrations   1.1% of 234,440 sampled messages ran on another carrier than the one before
+backend cpu  3.10 CPUs busy
+latency      p50 2121.7  p90 4419.6  p99 8732.7  p99.9 13107.2  max 18415.6 us (from the scheduled send)
+send lag     p50 0.1  p99 0.1 us (how late the clients sent)
+*** did not keep up with 750,000 req/s: sent 749,909 req/s, 1,375 dropped, 0 unanswered, 0 failed -- not a measurement ***
+
+ramp         kept up with 730,000 req/s

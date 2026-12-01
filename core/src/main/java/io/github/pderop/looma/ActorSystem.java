@@ -34,8 +34,8 @@ import io.github.pderop.looma.spi.MpscQueueFactory;
  * {@code ask}, graceful stop). What varies is which
  * {@code io.github.pderop.looma.spi.ActorScheduler} supplies the factories that
  * start those threads — two ship in this project: {@link Carriers#mpsc(int)},
- * carrier-affine with {@code affine(true)}, discovered through the SPI and
- * backed by a JVM-wide pool of carrier threads installed once per process — by
+ * the JDK's MPSC scheduler, discovered through the SPI and backed by a JVM-wide
+ * pool of carrier threads installed once per process — by
  * {@link Builder#carriers(Carriers)} or by JVM flags — and outliving any single
  * {@code ActorSystem}; or, when none is installed, the JDK builtin scheduler,
  * whose factories create plain virtual threads on the JDK's default virtual
@@ -108,10 +108,6 @@ public interface ActorSystem {
 		 * the JDK's scheduler was initialised by an earlier virtual thread: the
 		 * parallelism is then silently the JDK's default.
 		 *
-		 * <p>
-		 * {@code --enable-native-access} is not a property and stays on the command
-		 * line.
-		 *
 		 * @throws NullPointerException
 		 *             if {@code carriers} is {@code null}
 		 */
@@ -164,7 +160,7 @@ public interface ActorSystem {
 	 * <p>
 	 * The home carrier is the only <em>deterministic</em> thing about an actor's
 	 * placement: which carrier a task happens to run on may, under a scheduler that
-	 * steals work, legitimately be a sibling carrier. An affinity assertion must be
+	 * steals work, legitimately be a sibling carrier. A placement assertion must be
 	 * made against this, never against the running carrier.
 	 *
 	 * @throws IllegalArgumentException
@@ -235,7 +231,7 @@ public interface ActorSystem {
 	 * many root actors from the same {@code factory}, named {@code name-0} …
 	 * {@code name-(poolSize-1)}, and one returned {@link ActorRef} that spreads
 	 * every {@code tell} and {@code ask} over them round-robin. Each is an ordinary
-	 * actor with its own mailbox, its own mailbox threads and its own supervision,
+	 * actor with its own mailbox, its own mailbox thread and its own supervision,
 	 * so one of them blocking on I/O inside {@code onReceive} stalls only its own
 	 * mailbox and the pool keeps serving — which is what a pool is for. There is no
 	 * router actor in between: a message pays the same single hop it would to a
@@ -354,9 +350,9 @@ public interface ActorSystem {
 	 * <p>
 	 * The system drains identically regardless of which scheduler is in use. Once
 	 * the cascade has fully completed, the underlying {@code ActorScheduler} is
-	 * released: the JDK builtin owns nothing to stop; a carrier-affine scheduler
-	 * owns no pool to stop at all — its carrier threads are a permanent, JVM-wide
-	 * pool shared by every virtual thread in the process.
+	 * released: the JDK builtin owns nothing to stop; the MPSC scheduler owns no
+	 * pool to stop at all — its carrier threads are a permanent, JVM-wide pool
+	 * shared by every virtual thread in the process.
 	 *
 	 * <p>
 	 * Once shutdown has begun, {@link ActorRef#ask} to any actor of this system

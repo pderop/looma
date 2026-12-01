@@ -24,15 +24,12 @@ import io.github.pderop.looma.Message;
  * <p>
  * Demonstrates the distinctive thing this project exists to show: a
  * <b>blocking</b> call inside {@link #onReceive} moved off the actor's own gate
- * onto a virtual thread from {@link ActorContext#vThreadFactory()}. That thread
- * starts on the actor's home carrier, and an idle carrier may steal it:
- * blocking there parks it without stalling this actor, or any other one. The
- * actor itself never leaves its home carrier.
+ * onto a virtual thread from {@link ActorContext#vThreadFactory()}. Blocking
+ * there parks that thread without stalling this actor, or any other one.
  *
  * <p>
- * It also spawns one child, in {@link #preStart}, to show the second half of
- * the affinity rule: a child spawned from a context inherits its parent's home
- * carrier, so the {@code tell} below stays on that same carrier too.
+ * It also spawns one child, in {@link #preStart}: a child spawned from a
+ * context inherits its parent's home carrier.
  */
 public class MyActor implements Actor {
 

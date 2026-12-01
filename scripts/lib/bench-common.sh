@@ -19,6 +19,9 @@ die() {
 ((BASH_VERSINFO[0] > 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] >= 4))) ||
 	die "needs bash 4.4 or newer, this is $BASH_VERSION (on macOS: brew install bash)"
 
+# waits_of and WAIT_LIMIT, shared with scripts/charts.sh.
+. "$(dirname "${BASH_SOURCE[0]}")/summary.sh"
+
 common_usage() {
 	cat <<'USAGE'
 Each run is one JVM, with one scheduler. Each scheduler gets --rounds rounds. A round:
@@ -42,12 +45,15 @@ A ramps-only run has no measure: publishing it replaces the measures of that ben
 
 All runs use the same jar and the same JVM flags: only the scheduler changes.
 
-The default CPUs are those of an AMD Ryzen 9 9950X. On another machine, give the three lists,
-with commas and ranges only (2-7,10-13), and no CPU in two lists:
+The default CPUs are those of an AMD Ryzen 9 9950X. On another machine, give the four lists,
+with commas and ranges only (3-12), and no CPU in two lists:
 
-  --cpus-carriers <list>   One carrier per CPU, one CPU per core. Default: 2-7,10-13.
+  --cpus-carriers <list>   One carrier per CPU, one CPU per core. Default: 3-12.
+  --cpus-spare <list>      CPUs the server does not use: the probe of the waits runs there. The server JVM
+                           (carriers, GC, JIT) is pinned to the carrier CPUs only. None on a core of a
+                           carrier. Default: 2,18 (the two CPUs of one core). Empty: the probe is not pinned.
   --cpus-client <list>     The load generator: one connection thread per CPU. Default: 0,1,16,17.
-  --cpus-backend <list>    The backend. Default: 8,9,14,15,24,25,30,31.
+  --cpus-backend <list>    The backend. Default: 13,14,15,29,30,31.
   --reactors <n>           The backend's reactor threads, on those CPUs. Default: one per CPU.
   --connections <n>        The size of a pool of backend connections: one pool per group of the
                            user benchmark, one per container of the servlet benchmark. Default: 8.
@@ -59,16 +65,17 @@ with commas and ranges only (2-7,10-13), and no CPU in two lists:
   --no-perf                No c2c, stat, walk or epsilon run: only the measures and the ramps.
   --ramps-only             Only the ramps: no measure at --rate, so no c2c, stat, walk or epsilon
                            run either. The summary then has only the max req/s.
-  --hot-carrier <pct>      A skewed load: the actors that start on carrier 0 (groups of
+  --hot-carrier <pct>      A skewed load: the actors placed on carrier 0 (groups of
                            the user benchmark, containers of the servlet one) get pct % of the
                            requests, 1 to 99; the other actors share the rest. Default: 0, the same share
                            for each. The campaign is then <bench>-skewed-<date>-<time>, published
                            apart from the others.
-  --schedulers <list>      The schedulers to run, comma-separated, among mpsc,
-                           mpsc-affine, mpsc-pinned, mpsc-affine-pinned, jdk and
-                           jdk-pinned. Default: mpsc, mpsc-affine, mpsc-affine-pinned
-                           and jdk. On a JDK without Thread.Affinity: mpsc; it can
-                           also run jdk and jdk-pinned, and refuses the others.
+  --perf-sched             To find out why carriers waited for a CPU (Carrier waits in the summary): every
+                           measure and every ramp also records perf sched on all the CPUs, whatever the other
+                           runs do. Its report of the delays and the waits of the carriers go to runs/. perf
+                           slows the run down, with a p99 several times higher: the run is not a
+                           measurement. Meant for one run: --schedulers <one> --rounds 1, and --ramps-only or --step 0.
+  --schedulers <list>      The schedulers to run, comma-separated: mpsc, jdk. Default: both.
   --out <dir>              Default: bench/<bench>-<date>-<time>, in the project.
   --summary-only           Runs nothing: writes again the tables of <out>/summary.md, from the
                            files of its runs. Give --out and the options of the campaign; the
@@ -78,9 +85,10 @@ with commas and ranges only (2-7,10-13), and no CPU in two lists:
 USAGE
 }
 
-CARRIER_LIST=2-7,10-13
+CARRIER_LIST=3-12
+SPARE_LIST=2,18
 CLIENT_LIST=0,1,16,17
-BACKEND_LIST=8,9,14,15,24,25,30,31
+BACKEND_LIST=13,14,15,29,30,31
 RATE=150000
 STEP=20000
 MAX_RATE=0
@@ -97,14 +105,10 @@ SETTLE_SECONDS=3
 CONNECTIONS=8
 BACKEND_THREADS=
 HOT_CARRIER=0
-# All the schedulers, in the order of the tables, and the default. mpsc-pinned and jdk-pinned run
-# only when asked.
-KNOWN_SCHEDULERS="mpsc mpsc-affine mpsc-pinned mpsc-affine-pinned jdk jdk-pinned"
-SCHEDULERS="mpsc mpsc-affine mpsc-affine-pinned jdk"
-# The schedulers a JDK without Thread.Affinity can run, and its default. jdk runs the same there
-# as on a JDK with Thread.Affinity: it runs only when asked.
-NO_AFFINITY_SCHEDULERS="mpsc jdk jdk-pinned"
-NO_AFFINITY_DEFAULT="mpsc"
+PERF_SCHED=0
+# All the schedulers, in the order of the tables. All run by default.
+KNOWN_SCHEDULERS="mpsc jdk"
+SCHEDULERS=$KNOWN_SCHEDULERS
 SCHEDULERS_GIVEN=0
 
 # parse_options "$@": the shared options, then those of the benchmark, through bench_flag and
@@ -115,6 +119,7 @@ parse_options() {
 		case $1 in
 			-h | --help) usage; exit 0 ;;
 			--no-perf) PERF=0; shift; continue ;;
+			--perf-sched) PERF_SCHED=1; shift; continue ;;
 			--ramps-only) RAMPS_ONLY=1 PERF=0; shift; continue ;;
 			--summary-only) SUMMARY_ONLY=1; shift; continue ;;
 		esac
@@ -122,6 +127,7 @@ parse_options() {
 		[ $# -ge 2 ] || die "$1: unknown option, or it needs a value (try --help)"
 		case $1 in
 			--cpus-carriers) CARRIER_LIST=$2 ;;
+			--cpus-spare) SPARE_LIST=$2 ;;
 			--cpus-client) CLIENT_LIST=$2 ;;
 			--cpus-backend) BACKEND_LIST=$2 ;;
 			--reactors) BACKEND_THREADS=$2 ;;
@@ -174,10 +180,11 @@ setup() {
 	# The three CPU lists: commas and ranges only, and no CPU in two lists.
 	declare -gA LIST_OF=()
 	local opt name list part cpus cpu topo core s
-	for opt in carriers:$CARRIER_LIST client:$CLIENT_LIST backend:$BACKEND_LIST; do
+	for opt in carriers:$CARRIER_LIST spare:$SPARE_LIST client:$CLIENT_LIST backend:$BACKEND_LIST; do
 		name=${opt%%:*} list=${opt#*:}
+		[ "$name" != spare ] || [ -n "$list" ] || continue
 		[[ $list =~ ^[0-9]+(-[0-9]+)?(,[0-9]+(-[0-9]+)?)*$ ]] ||
-			die "--cpus-$name '$list': give CPUs with commas and ranges only, as in 2-7,10-13"
+			die "--cpus-$name '$list': give CPUs with commas and ranges only, as in 3-12"
 		for part in ${list//,/ }; do
 			[[ $part != *-* ]] || ((${part%-*} <= ${part#*-})) || die "--cpus-$name '$list': the range $part goes down"
 		done
@@ -196,33 +203,23 @@ setup() {
 		die "scripts/lib/linux-setup.sh failed: run it by hand to see why"
 	source scripts/lib/loom-jdk.sh
 	JAVA=$LOOM_JAVA
-	JCMD=$(dirname "$JAVA")/jcmd
-	# A JDK without Thread.Affinity runs fewer schedulers: they become the default, and the others
-	# are refused before any run.
-	if ! "$(dirname "$JAVA")/javap" 'java.lang.Thread$Affinity' >/dev/null 2>&1; then
-		if [ "$SCHEDULERS_GIVEN" = 0 ]; then
-			SCHEDULERS=$NO_AFFINITY_DEFAULT
-		else
-			for s in $SCHEDULERS; do
-				[[ " $NO_AFFINITY_SCHEDULERS " == *" $s "* ]] ||
-					die "$s needs a JDK with Thread.Affinity, and $JAVA has none: try --schedulers ${NO_AFFINITY_SCHEDULERS// /,}"
-			done
-		fi
-	fi
 	CP=${CP:-$(scripts/lib/classpath.sh)}
 	CARRIER_CPUS=($(expand_cpus "$CARRIER_LIST"))
 	((HOT_CARRIER == 0 || ${#CARRIER_CPUS[@]} >= 2)) || die "--hot-carrier needs at least 2 carriers"
 	((HOT_CARRIER == 0 || HOT_CARRIER * ${#CARRIER_CPUS[@]} > 100)) ||
 		die "--hot-carrier must be more than the even share of a carrier: $((100 / ${#CARRIER_CPUS[@]}))%"
 
-	# Two carriers on the two CPUs of one core would share its L2.
+	# Two carriers on the two CPUs of one core would share its L2. A spare CPU on the core of a carrier
+	# would disturb it. Two spare CPUs may share a core: no carrier uses it.
 	declare -gA CORE_OF=()
-	for cpu in "${CARRIER_CPUS[@]}"; do
+	SPARE_CPUS=()
+	[ -z "$SPARE_LIST" ] || SPARE_CPUS=($(expand_cpus "$SPARE_LIST"))
+	for cpu in "${CARRIER_CPUS[@]}" ${SPARE_CPUS[@]+"${SPARE_CPUS[@]}"}; do
 		topo=/sys/devices/system/cpu/cpu$cpu/topology
 		[ -r "$topo/core_id" ] || continue
 		core=$(cat "$topo/physical_package_id"):$(cat "$topo/core_id")
-		[ -z "${CORE_OF[$core]:-}" ] || die "carrier CPUs ${CORE_OF[$core]} and $cpu share a core"
-		CORE_OF[$core]=$cpu
+		[ -z "${CORE_OF[$core]:-}" ] || die "CPUs ${CORE_OF[$core]} and $cpu of the server share a core"
+		[ "${LIST_OF[$cpu]}" != carriers ] || CORE_OF[$core]=$cpu
 	done
 	# The checks of the benchmark, if it has some: before the output folder exists.
 	! declare -F bench_checks >/dev/null || bench_checks
@@ -248,6 +245,7 @@ setup() {
 		# Elsewhere, there is no perf: a smoke test, without the c2c, stat and walk runs.
 		[ "$C2C" = 1 ] || echo "no perf: no c2c, stat or walk run, a smoke test and not a measurement" >&2
 	fi
+	[ "$PERF_SCHED" = 0 ] || { [ "$(uname -s)" = Linux ] && command -v perf >/dev/null; } || die "--perf-sched needs Linux and perf"
 
 	# Whatever this script started -- the backend, a benchmark JVM, perf -- dies with it.
 	trap 'kill $(jobs -p) 2>/dev/null || true' EXIT
@@ -292,9 +290,10 @@ header() {
 	printf 'turbo        %s\n' "$(turbo)"
 	printf 'itmt on      %s\n' "$(itmt)"
 	printf 'java         %s\n' "$("$JAVA" -version 2>&1 | sed -n 2p)"
-	printf 'carriers     CPUs %s\n' "$CARRIER_LIST"
+	printf 'server       CPUs %s, %s backend connections per pool\n' "$CARRIER_LIST" "$CONNECTIONS"
+	printf 'spare        CPUs %s (the probe)\n' "${SPARE_LIST:-none}"
 	printf 'clients      CPUs %s\n' "$CLIENT_LIST"
-	printf 'backend      CPUs %s, %s reactors, %s connections per pool\n' "$BACKEND_LIST" "$BACKEND_THREADS" "$CONNECTIONS"
+	printf 'backend      CPUs %s, %s reactors\n' "$BACKEND_LIST" "$BACKEND_THREADS"
 	# The epsilon runs, user benchmark only, are part of the perf runs.
 	printf 'heap         %s%s\n' "$HEAP_NOTE" "$([ "$BENCH" = user ] && [ "$PERF" = 1 ] && echo "; the epsilon runs 12g, Epsilon")"
 	printf 'command      %s\n' "$COMMAND_LINE"
@@ -356,28 +355,8 @@ show_steps() {
 		/^step /                { rate = $2; late = 0 }
 		/did not keep up|no backend response/ { late = 1 }
 		/^$/ && rate != ""      { printf "  %s  %s req/s: %s\n", name, rate, late ? "did not keep up" : "kept up"; rate = ""; fflush() }
+		/^retry /               { sub(/:$/, "", $6); printf "  %s  %s req/s: retry %s of %s\n", name, $2, $4, $6; fflush() }
 		/^ramp +kept up with /  { sub(/^ramp +/, ""); printf "  %s  %s\n", name, $0; fflush() }' || true
-}
-
-# jdk-pinned: the builtin's workers, ForkJoinPool-<n>-worker-<k>, each pinned to the k-th carrier
-# CPU. Found by name in a thread dump, during the warm-up only: a thread dump stops the JVM. Writes
-# how many workers it pinned to <file>. A worker can exit before taskset runs: it is not counted.
-# Only workers 1 to the number of carrier CPUs are pinned and counted.
-pin_jdk_workers() {
-	local pid=$1 file=$2 out=$3 t line pinned=()
-	wait_line "$pid" "$out" window || return 0
-	for ((t = 1; t < WARMUP; t++)); do
-		sleep 1
-		while read -r line; do
-			# '"ForkJoinPool-1-worker-3" #42 [30559] ...': the OS thread id is in the brackets.
-			[[ $line =~ ^\"ForkJoinPool-[0-9]+-worker-([0-9]+)\"\ \#[0-9]+\ \[([0-9]+)\] ]] || continue
-			# A worker numbered above the carriers replaces or helps another: left alone.
-			((BASH_REMATCH[1] <= ${#CARRIER_CPUS[@]})) || continue
-			taskset -p -c "${CARRIER_CPUS[BASH_REMATCH[1] - 1]}" \
-				"${BASH_REMATCH[2]}" >/dev/null 2>&1 && pinned[BASH_REMATCH[1]]=1
-		done < <("$JCMD" "$pid" Thread.print 2>/dev/null || true)
-	done
-	echo "pinning      ${#pinned[@]} of ${#CARRIER_CPUS[@]} workers pinned to a carrier CPU" >"$file"
 }
 
 # wait_line <pid> <out> <word>: waits for the line of the console <out> that starts with <word>.
@@ -427,6 +406,54 @@ stat() {
 		cat "$RUNS/$CASE-stat-$s.counts"
 	} >"$RUNS/$CASE-stat-$s.csv"
 	rm -f "$RUNS/$CASE-stat-$s.counts"
+}
+
+# The wait of the carriers for a CPU, over a whole run. Every 100 ms, it reads for each carrier thread of
+# the JVM <pid> the file /proc/<pid>/task/<tid>/schedstat: its second field is the time the thread has
+# waited for a CPU while ready to run, since it started, in ns. The carriers are the threads of the MPSC
+# scheduler (mpsc-carrier-<n>) and those of the JDK's ForkJoinPool (ForkJoinPool-<n>-worker-<m>). The
+# JVM shortens a long thread name in /proc to 15 characters: those are called ForkJoi..rker-<m>. The
+# workers of the common pool have that name too: they are counted, and wait for nothing.
+# Its first field is the time the thread has run on a CPU, in ns: it shows how busy each carrier is.
+# One line per carrier and sample, in <file>: the ms of the clock of the machine, the thread as
+# <name>/<tid>, wait_ns, run_ns.
+# Reading one small file per carrier ten times a second costs little. It is pinned to the spare CPUs, which
+# the server does not use. Linux only.
+schedstat_probe() {
+	local pid=$1 file=$2 t comm r w c up
+	[ -d "/proc/$pid/task" ] || return 0
+	[ -z "$SPARE_LIST" ] || ! command -v taskset >/dev/null || taskset -cp "$SPARE_LIST" "$BASHPID" >/dev/null 2>&1 || true
+	echo "ms,thread,wait_ns,run_ns" >"$file"
+	while kill -0 "$pid" 2>/dev/null; do
+		read -r up _ </proc/uptime || break
+		for t in /proc/"$pid"/task/*; do
+			{ read -r comm <"$t/comm"; } 2>/dev/null || continue
+			[[ $comm == mpsc-carrier-* || $comm == ForkJoi..rker-* ]] || continue
+			{ read -r r w c <"$t/schedstat"; } 2>/dev/null || continue
+			echo "$((10#${up/./} * 10)),$comm/${t##*/},$w,$r"
+		done >>"$file"
+		sleep 0.1
+	done
+}
+
+# perf sched record on all the CPUs, while the JVM <pid> lives, for the post-mortem of a wait
+# (--perf-sched). All the CPUs, not only the JVM: a wake-up sent by a client or by the kernel is not an event of
+# the JVM, and perf sched needs it to measure a delay. It writes, in runs/<name>.perf-sched.*:
+#   data      the recording, big (several GB): kept, to look at it again with perf sched; never published
+#   latency   perf sched latency: for each thread, its delays between being woken and running, the worst first
+#   waits     perf sched timehist, only the carriers, only the times they waited more than 1 ms for a CPU
+perf_sched_record() {
+	local pid=$1 name=$2 base=$RUNS/$2.perf-sched
+	sudo perf sched record -a -o "$base.data" -- tail --pid="$pid" -f /dev/null >"$base.log" 2>&1 || return 0
+	sudo chown "$(id -u):$(id -g)" "$base.data" 2>/dev/null || true
+	perf sched latency -i "$base.data" --sort max >"$base.latency" 2>&1 || true
+	{
+		echo "# perf sched timehist, the carriers that waited more than 1 ms for a CPU. The columns:"
+		echo "#   time (s, the clock of perf), [cpu], task name[tid/pid], wait time: asleep (ms),"
+		echo "#   sch delay: ready to run, waiting for a CPU (ms), run time (ms)"
+		perf sched timehist -i "$base.data" 2>/dev/null |
+			awk '$3 ~ /^(mpsc-carrier-|ForkJoi\.\.rker-)/ && $(NF - 1) + 0 > 1'
+	} >"$base.waits" || true
 }
 
 # perf record of the cycles over the measure, minus 3 seconds at each end. Its report waits for the
@@ -502,7 +529,9 @@ row() {
 	local c=$1 label=$2 s=$3 depth=$4 mode=${5:-} name=$1-$2-$3${4:+-$4} gcs late stats=" | | " c2cs=" | | " heap= walks=" | " fast=
 	# The full GCs of the StackChunk counts are not the run's.
 	gcs=$(grep Pause "$RUNS/$name.gc.log" | grep -vc 'Heap Inspection' || true)
-	late=$(grep -q 'did not keep up\|no backend response\|pinning failed' "$RUNS/$name.out" && echo "not a measurement" || echo)
+	late=$(grep -q 'did not keep up\|no backend response' "$RUNS/$name.out" && echo "not a measurement" || echo)
+	# A run that recorded perf sched has a p99 of its own, several times higher.
+	[ ! -e "$RUNS/$name.perf-sched.latency" ] || late="${late:+$late; }perf sched run"
 	[ "$mode" != c2c ] || c2cs=$(c2c_counts "$OUT/$c-c2c-$s.txt")
 	[ "$mode" != stat ] || stats=$(stat_counts "$RUNS/$c-stat-$s.csv")
 	[ "$mode" != epsilon ] || heap=$(epsilon_heap "$RUNS/$name.gc.log")
@@ -579,11 +608,76 @@ resummarize() {
 			skip && /^- The JDK.s poller mode/ { skip = 0; next }
 			!skip { sub(/ +$/, ""); print }' "$OUT/summary.md"
 		summary_tables
+		waits_table
 		[ "$STEP" = 0 ] || ramp_table
 	} >"$OUT/summary.md.new"
 	mv "$OUT/summary.md.new" "$OUT/summary.md"
 	rm -f "$OUT/rows.md"
 	echo "$BENCH benchmark: $OUT/summary.md"
+}
+
+# waits_table: the section Carrier waits, from the files runs/*.schedstat.csv: one line per run.
+# Nothing when there is no such file (not Linux, or an older campaign).
+waits_table() {
+	local c d s f name label line ps any=0 cases=() depths=("") files out=
+	for c in "${CASES[@]}"; do cases+=("${c%%:*}"); done
+	[ -z "$CASE_DEPTH" ] || depths=("$CASE_DEPTH" 0)
+	for c in "${cases[@]}"; do
+		for d in "${depths[@]}"; do
+			for s in $SCHEDULERS; do
+				files=$(ls "$RUNS"/"$c"-r*-"$s"${d:+-$d}.schedstat.csv 2>/dev/null | sort -V || true)
+				for f in $files; do
+					name=$(basename "$f" .schedstat.csv)
+					label=${name#"$c"-}; label=${label%"-$s"${d:+-$d}}
+					# waits_of: carriers samples waiting worst lowest highest
+					line=$(waits_of "$f")
+					set -- $line
+					any=1
+					ps=
+					if [ -e "$RUNS/$name.perf-sched.latency" ]; then ps="runs/$name.perf-sched.*"; fi
+					out+="$c|$d|$s|$label|$1|$2|$3|$4|$5|$6|$ps"$'\n'
+				done
+			done
+		done
+	done
+	[ "$any" = 1 ] || return 0
+	echo
+	echo "## Carrier waits"
+	echo
+	if [ "$BENCH" = user ]; then
+		echo "| case | scheduler | depth | run | carriers | samples | samples waiting >= $WAIT_LIMIT% | worst sample | wait ms per carrier | waits | perf sched |"
+		echo "|---|---|---|---|---|---|---|---|---|---|---|"
+	else
+		echo "| scheduler | run | carriers | samples | samples waiting >= $WAIT_LIMIT% | worst sample | wait ms per carrier | waits | perf sched |"
+		echo "|---|---|---|---|---|---|---|---|---|"
+	fi
+	printf '%s' "$out" | awk -F'|' -v user="$([ "$BENCH" = user ] && echo 1 || echo 0)" '
+		NF > 1 {
+			lo = $9; hi = $10; rng = lo == hi ? lo : lo "–" hi
+			verdict = $7 == 0 ? "none" : "yes"
+			tail = sprintf(" %s | %s | %s | %s%% | %s | %s | %s |", $5, $6, $7, $8, rng, verdict, $11)
+			if (user) printf "| %s | %s | %s | %s |%s\n", $1, $3, $2, $4, tail
+			else printf "| %s | %s |%s\n", $3, $4, tail
+		}'
+	echo
+	echo "A carrier is a thread of the scheduler: mpsc-carrier-<n>, or a worker of the JDK's ForkJoinPool. Each of"
+	echo "the runs/<run>.schedstat.csv files has, every 100 ms, one line per carrier: the field wait_ns of"
+	echo "/proc/<pid>/task/<tid>/schedstat, the time that thread has waited for a CPU while ready to run, since it"
+	echo "started. A sample is one carrier over one interval between two reads: its wait is the growth of wait_ns,"
+	echo "as a share of the interval. Each line also has run_ns, the time that thread has run on a CPU: how busy"
+	echo "each carrier was. No table uses it yet."
+	echo
+	echo "- carriers: the carrier threads found. samples: the intervals counted, all carriers together, without the first of each carrier (the JVM is starting then)."
+	echo "- samples waiting >= $WAIT_LIMIT%: the samples in which a carrier waited for a CPU for at least $WAIT_LIMIT% of the"
+	echo "  interval. Two carriers sharing one CPU take turns, each waiting about half of the time: stacked"
+	echo "  carriers make such samples. worst sample: the highest share of one interval spent waiting."
+	echo "- wait ms per carrier: over the whole run, the lowest and the highest total wait of a carrier."
+	echo "- waits: yes when a sample waited. The run is then worth a second look with --perf-sched."
+	echo "- perf sched: the files of a run made with --perf-sched: .latency, the delays of every thread; .waits, the"
+	echo "  times a carrier waited more than 1 ms, with the CPU it was on; .data, the recording, not published."
+	echo "  A run with perf sched is not a measurement: its p99 is several times higher."
+	echo "The measures and the ramps are sampled, over their warm-up too; the perf runs are not."
+	echo "Step by step: [Where the numbers come from](../campaigns.md#where-the-numbers-come-from)."
 }
 
 # The sections of the summary after "The runs", from rows.md: perf stat, perf c2c, the walk, the controls,
@@ -770,6 +864,8 @@ summary_tables() {
 				which = late[k]
 				if (d == depth && cnote[cs] != "") which = which (which == "" ? "" : ", ") "c2c run"
 				if (d == depth && snote[cs] != "") which = which (which == "" ? "" : ", ") "stat run"
+				if (d == depth && wnote[cs] != "") which = which (which == "" ? "" : ", ") "walk run"
+				if (d == depth && enote[cs] != "") which = which (which == "" ? "" : ", ") "epsilon run"
 				note = which == "" ? "" : "not a measurement (" which ")"
 				if (user)
 					printf "%s %s | %s | %s | %s |\n", lead(cas[a], sch[i], d), grange(k SUBSEP "rps"),
@@ -783,11 +879,11 @@ summary_tables() {
 				print "lines of its GC log, less the full GCs of the StackChunk counts. live StackChunks: the"
 				print "`stackchunks` line of the console of the c2c run, during the warm-up → after the measure. req/s and"
 				print "GCs: " span ". A run is not a measurement when its console says it could not keep up"
-				print "with its rate, its clients sent too late, a GET failed, or a pinning failed."
+				print "with its rate, its clients sent too late, or a GET failed."
 			} else {
 				print "lines of its GC log. req/s and GCs: " span ". A run is not a measurement when its console"
-				print "says it could not keep up with its rate, some requests got no 200, its clients sent too late,"
-				print "or a pinning failed."
+				print "says it could not keep up with its rate, some requests got no 200, or its clients sent too"
+				print "late."
 			}
 			print step
 
@@ -920,7 +1016,8 @@ summary_tables() {
 }
 
 # ramp_steps <out>: each step of a ramp's console, one line each, tab-separated: asked req/s,
-# achieved req/s, cpu µs/req, server cores, p50, p99, p99.9, max, backend CPUs, kept up.
+# achieved req/s, cpu µs/req, server cores, p50, p99, p99.9, max, backend CPUs, kept up. A try
+# followed by a retry line is left out: the step is its last try.
 ramp_steps() {
 	awk -v OFS='\t' '
 		function row() {
@@ -929,6 +1026,7 @@ ramp_steps() {
 		}
 		function start(a) { row(); asked = a; rps = us = cores = p50 = p99 = p999 = max = backend = "-"; late = 0 }
 		/^step / { start($2) }
+		/^retry / { asked = "" }
 		/^ramp +kept up with/ { row() }
 		/^throughput / { rps = $2 }
 		/^cpu / { us = $2; cores = $4; sub(/\(/, "", cores) }
@@ -964,20 +1062,22 @@ ramp_table() {
 	echo "## The ramp"
 	echo
 	[ "$user" = 0 ] || printf '| case '
-	echo "| scheduler | run | kept up with req/s | cpu µs/req | p99 µs | missed req/s | achieved req/s | p99 µs |"
+	echo "| scheduler | run | retries | kept up with req/s | cpu µs/req | p99 µs | missed req/s | achieved req/s | p99 µs |"
 	[ "$user" = 0 ] || printf '|---'
-	echo "|---|---|---|---|---|---|---|---|"
+	echo "|---|---|---|---|---|---|---|---|---|"
 	for c in "${CASES[@]}"; do
 		for s in $SCHEDULERS; do
 			for ((r = 1; r <= RAMP_RUNS; r++)); do
 				out=$RUNS/${c%%:*}-r$r-ramp-$s${CASE_DEPTH:+-$CASE_DEPTH}.out
 				[ -f "$out" ] || continue
 				# ramp_steps fields: 1 asked, 2 achieved, 3 cpu µs/req, 6 p99, 10 kept up.
-				ramp_steps "$out" | awk -F'\t' -v c="${c%%:*}" -v s="$s" -v run="r$r" -v user="$user" '
+				ramp_steps "$out" | awk -F'\t' -v c="${c%%:*}" -v s="$s" -v run="r$r" -v user="$user" \
+					-v retries="$(grep -c '^retry ' "$out")" '
 					$10 == "yes" { held = $1; us = $3; p99 = $6 }
 					$10 == "no" && miss == "" { miss = $1; got = $2; mp99 = $6 }
 					END {
 						printf (user ? "| " c " | " s " | " run : "| " s " | " run)
+						printf " | %s", retries
 						if (held == "") printf " | none | | "
 						else printf " | %s | %s | %s", held, us, p99
 						if (miss == "") print " | - | | |"
@@ -991,6 +1091,8 @@ ramp_table() {
 	echo "$STEP req/s more at each step, ${STEP_SECONDS}s measured, until a step is not kept up with$([ "$MAX_RATE" = 0 ] || echo " or above $MAX_RATE req/s")."
 	echo "Each step is one block of the console, from its \`step\` line. The console has every step."
 	echo
+	echo "- retries: the steps tried again, the \`retry\` lines of the console. A step not kept up with is tried"
+	echo "  again one time, once the JIT is quiet (its \`jit\` line); the table shows its last try."
 	echo "- kept up with req/s: the last step kept up with, the \`ramp kept up with\` line. none: not even the first."
 	echo "- cpu µs/req, p99 µs: at that step, the \`cpu\` and \`latency\` lines of its block."
 	echo "- missed req/s: the next step, the first not kept up with: its block says it did not keep up$([ "$user" = 0 ] || echo ", or that a GET got no answer")."
@@ -1007,7 +1109,9 @@ run() {
 	local heap=(-Xms2g -Xmx2g -Xlog:gc:file="$RUNS/$name.gc.log")
 	[ "$mode" != epsilon ] ||
 		heap=(-XX:+UnlockExperimentalVMOptions -XX:+UseEpsilonGC -Xms12g -Xmx12g -Xlog:gc*:file="$RUNS/$name.gc.log")
-	local args=(--enable-native-access=ALL-UNNAMED "${heap[@]}" -XX:+AlwaysPreTouch -Dbench.connections="$CONNECTIONS")
+	# The deopt log: timenanos is the clock of System.nanoTime, so its lines line up with the probes.
+	local args=(--enable-native-access=ALL-UNNAMED "${heap[@]}" -XX:+AlwaysPreTouch -Dbench.connections="$CONNECTIONS"
+		-Xlog:deoptimization=debug:file="$RUNS/$name.deopt.log":uptime,timenanos,level,tags)
 	bench_args "$s" "$depth" "$mode"
 	[ "$mode" != c2c ] || args+=(-XX:+UnlockDiagnosticVMOptions -XX:+DumpPerfMapAtExit)
 	# The walk run: UserGroupActor.walk is never inlined into its caller, so perf sees it as one function.
@@ -1015,29 +1119,18 @@ run() {
 		-XX:CompileCommand=dontinline,io.github.pderop.looma.examples.user.UserGroupActor::walk)
 	${PIN[@]+"${PIN[@]}"} "$JAVA" "${args[@]}" -cp "$CP" "$main" >"$RUNS/$name.out" 2>&1 &
 	pid=$!
-	rm -f "$RUNS/$name.pinning"
-	if [ "${#PIN[@]}" -gt 0 ] && [ "$s" = jdk-pinned ]; then
-		pin_jdk_workers "$pid" "$RUNS/$name.pinning" "$RUNS/$name.out" &
-		helpers+=($!)
-	fi
 	[ "$mode" != c2c ] || { c2c "$s" "$pid" "$RUNS/$name.out" & helpers+=($!); }
 	[ "$mode" != stat ] || { stat "$s" "$pid" "$RUNS/$name.out" & helpers+=($!); }
 	[ "$mode" != walk ] || { walk_record "$s" "$pid" "$RUNS/$name.out" & helpers+=($!); }
 	[ "$mode" != ramp ] || { show_steps "$pid" "$RUNS/$name.out" "$name" & helpers+=($!); }
+	# The wait of the carriers, in the measures and the ramps: not in the perf runs, nor the warm-up of the backend.
+	if [ "$mode" = "" ] || [ "$mode" = ramp ]; then
+		[ "$(uname -s)" != Linux ] || { schedstat_probe "$pid" "$RUNS/$name.schedstat.csv" & helpers+=($!); }
+		[ "$PERF_SCHED" = 0 ] || { perf_sched_record "$pid" "$name" & helpers+=($!); }
+	fi
 	wait "$pid" || die "$name failed: see $RUNS/$name.out"
 	# A helper that fails must not end the campaign: what it did is in its file.
 	[ "${#helpers[@]}" = 0 ] || wait "${helpers[@]}" || true
-	# What the helpers did, at the end of the console. A worker pinned short is a failed pinning.
-	if [ -f "$RUNS/$name.pinning" ]; then
-		read -r _ n _ <"$RUNS/$name.pinning"
-		if [ "$n" != "${#CARRIER_CPUS[@]}" ]; then
-			local pinning
-			pinning=$(<"$RUNS/$name.pinning")
-			echo "${pinning/#pinning      /pinning      pinning failed: }" >"$RUNS/$name.pinning"
-		fi
-	fi
-	cat "$RUNS/$name.pinning" >>"$RUNS/$name.out" 2>/dev/null || true
-	rm -f "$RUNS/$name.pinning"
 	[ "$mode" = backend-warmup ] || row "$CASE" "$label" "$s" "$depth" "$mode" >>"$OUT/rows.md"
 	echo "  $name done"
 }
@@ -1082,8 +1175,6 @@ shared_lines() {
 	echo "  request to its answer. cpu µs/req is the server's: the process minus the clients."
 	echo "- Each carrier has a core to itself: the script refuses two carrier CPUs on one core."
 	echo "- The schedulers: ${SCHEDULERS// /, }."
-	[[ " $SCHEDULERS " != *" jdk-pinned "* ]] ||
-		echo "- jdk-pinned is jdk with each of its workers pinned to one carrier CPU."
 	echo "- The clients are pinned to their own CPUs."
 	# One line: resummarize ends the shared lines at this one.
 	echo "- The JDK's poller mode is not set. On Linux, the JDK then uses mode 4 under the MPSC scheduler (one epoll per carrier), and mode 2 under jdk (pollers that run as virtual threads)."
@@ -1095,9 +1186,9 @@ skew_lines() {
 	((HOT_CARRIER > 0)) || return 0
 	local c=${#CARRIER_CPUS[@]} n=${2:-${#CARRIER_CPUS[@]}}
 	if ((n == c)); then
-		echo "A skewed load: the ${1%s} that starts on carrier 0 gets $HOT_CARRIER% of the requests; the $((n - 1))"
+		echo "A skewed load: the ${1%s} placed on carrier 0 gets $HOT_CARRIER% of the requests; the $((n - 1))"
 	else
-		echo "A skewed load: the $((n / c)) $1 that start on carrier 0 get $HOT_CARRIER% of the requests; the $((n - n / c))"
+		echo "A skewed load: the $((n / c)) $1 placed on carrier 0 get $HOT_CARRIER% of the requests; the $((n - n / c))"
 	fi
 	echo "others share the rest. The \`skew\` line of each console says it."
 }
@@ -1110,13 +1201,9 @@ scheduler_lines() {
 	for s in $SCHEDULERS; do
 		case $s in
 		mpsc)
-			echo "- mpsc: the JDK's MPSC scheduler, **no carrier pinned** and **no affinity**: an actor can run"
-			echo "  on any carrier (\`Carriers.mpsc(n)\`)." ;;
-		mpsc-affine) echo "- mpsc-affine: mpsc where **each actor stays on its carrier**, no carrier pinned (\`Carriers.mpsc(n).affine(true)\`)." ;;
-		mpsc-pinned) echo "- mpsc-pinned: mpsc where **each carrier is pinned to one CPU**, no affinity (\`Carriers.mpsc(n).pinned(true)\`)." ;;
-		mpsc-affine-pinned) echo "- mpsc-affine-pinned: both, **each actor stays on its carrier** and **each carrier is pinned to one CPU** (\`Carriers.mpsc(n).affine(true).pinned(true)\`)." ;;
+			echo "- mpsc: the JDK's MPSC scheduler (\`Carriers.mpsc(n)\`). The JDK decides where each thread runs:"
+			echo "  on the carrier that starts or wakes it, unless an idle carrier steals it." ;;
 		jdk) echo "- jdk: the JDK's default scheduler, **a ForkJoinPool** (\`Carriers.builtin(n)\`)." ;;
-		jdk-pinned) echo "- jdk-pinned: jdk, and the script **pins each worker to one carrier CPU**." ;;
 		esac
 	done
 }
@@ -1128,13 +1215,15 @@ rounds_lines() {
 	[ "$STEP" = 0 ] || ramp=", then a ramp (r<n>-ramp)"
 	if [ "$RAMPS_ONLY" = 1 ]; then
 		echo "Each scheduler ran $rounds$([ -z "$CASE_DEPTH" ] || echo " in each case"). A round: a ramp only (r<n>-ramp), in a JVM of"
-		echo "its own, after $WARMUP seconds of warm-up${3:+, $3}. No measure at $RATE req/s, and no perf run."
+		echo "its own, after $WARMUP seconds of warm-up${3:+, $3}, then until the JIT is quiet (at most 60 s more, the"
+		echo "jit line of its console). No measure at $RATE req/s, and no perf run."
 		return
 	fi
 	echo "Each scheduler ran $rounds$([ -z "$CASE_DEPTH" ] || echo " in each case"). A round: a measure at $RATE req/s${1:+, $1} (r<n>)$ramp."
 	[ "$PERF" = 0 ] || echo "Round 1 also has, between the two: $2."
 	echo "In a round, each of these goes through every scheduler before the next one starts. Each run is"
-	echo "a JVM of its own: $WARMUP seconds of warm-up${3:+, $3}, then $MEASURE seconds measured."
+	echo "a JVM of its own: $WARMUP seconds of warm-up${3:+, $3}, then until the JIT is quiet (at most 60 s"
+	echo "more, the jit line of its console), then $MEASURE seconds measured."
 }
 
 # The ramp, in "The runs" of both benchmarks.

@@ -5,49 +5,43 @@ The adapter of the JDK's MPSC scheduler, `io.github.pderop.looma.scheduler.mpsc`
 [`docs/schedulers.md`](../docs/schedulers.md#mpsc-the-jdks-mpsc-scheduler) says what `mpsc`
 guarantees; this page says how it works.
 
-- `MpscActorSchedulerProvider`: sets the properties, starts the JDK's pollers and timers, finds
-  the carriers and pins them (only with `pinned(true)`).
-- `MpscPool`: one `Thread.Affinity` per carrier, drawn from one group. Looma does not need to know
-  which carrier each one lands on: the carrier of affinity `i` is pinned to the `i`-th CPU of the
-  process. None on a JDK without `Thread.Affinity`.
-- `MpscActorScheduler`: an actor's mailbox threads get the affinity of its carrier (none unless
-  `affine(true)`), its offloaded threads get none. On a JDK without `Thread.Affinity`, it keeps
-  the mailbox threads alive: the thread of an idle actor waits for the next message.
-- `JdkAffinity`: finds `Thread.Affinity` once, by reflection. The only class that names it.
-- `LinuxCpus`: pins a carrier to one CPU with `sched_setaffinity`, and groups the CPUs by L3.
-- `AllCpus`: makes threads that run on every CPU, even when an actor starts them. It is the
-  factory of the common pool, and of `platformThreadFactory()`. Why it is needed, and what the
-  install does step by step: [`docs/mpsc-install.md`](../docs/mpsc-install.md).
+- `MpscActorSchedulerProvider`: sets the JDK's properties, then checks that the JDK runs the MPSC
+  scheduler. What the install does step by step: [`docs/mpsc-install.md`](../docs/mpsc-install.md).
+- `MpscPool`: tells which carrier the current thread runs on, from its name.
+- `MpscActorScheduler`: every thread of an actor is a plain virtual thread. The keep-alive is in
+  the engine, not here: the thread of an idle actor waits for the next message, under both schedulers.
+
+`affine(true)` and `pinned(true)` have no effect: the JDK decides where each thread runs.
 
 ## How the MPSC scheduler runs
 
-Each carrier, `mpsc-carrier-<id>`, is one OS thread, with two queues and, on Linux, its own epoll.
-Many threads may add to them.
+Each carrier, `mpsc-carrier-<id>`, is one OS thread, with one queue and, on Linux, its own epoll.
+Many threads may add to the queue.
 
 ```
-carrier-0
-  queue        threads with an affinity to carrier-0   -> only carrier-0 runs them
-  stealQueue   threads without an affinity             -> carrier-0, or an idle carrier steals them
-
-an actor's mailbox thread  -> an affinity only with affine(true); none by default
-an offloaded thread        -> never an affinity
-
-with an affinity     -> the queue of its carrier, at every start and every wake
-without one          -> the stealQueue of the carrier that starts it
-an idle carrier      -> steals only from another carrier's stealQueue
-                        so with affine(true), a mailbox thread is never stolen
+a virtual thread has a home: the carrier its continuations go to
+  started on a carrier          -> that carrier is its home
+  started from another thread   -> the JDK picks a carrier
+  woken on a carrier            -> that carrier becomes its home
+  woken from another thread     -> back to its home
+an idle carrier                 -> steals from another carrier's queue, and becomes the home
+                                   of the thread it steals
 ```
 
-On a JDK without `Thread.Affinity`, each carrier has one queue. An idle carrier may take any thread
-waiting in it: mailbox threads and offloaded threads.
+Mailbox threads and offloaded threads follow the same rules.
+
+A thread that blocks in the JDK outside the sockets (a pipe, a process) may run that part on an
+offload pool thread, `mpsc-helper-<id>`, then come back to its home. The pool has at most
+`maxPoolSize - parallelism` threads: none when `-Djdk.virtualThreadScheduler.maxPoolSize` equals
+the carrier count.
 
 **The loop of a carrier:**
 
 ```
 carrier-0
-  1. run the virtual threads of its two queues, for one round
+  1. run the virtual threads of its queue
   2. epoll_wait(0): sockets ready?  -> unpark their virtual threads -> back to their queue
-  3. nothing to do?  -> try to steal from another carrier's stealQueue
+  3. nothing to do?  -> try to steal from another carrier's queue
                         still nothing -> epoll_wait(-1): sleep in its epoll
 ```
 
@@ -86,20 +80,15 @@ The scheduler never sees the bytes: it sees only threads that park and threads t
 
 The MPSC scheduler exists only in the JDK of
 [openjdk/loom pull request 227](https://github.com/openjdk/loom/pull/227), on the
-[`fibers` branch of `openjdk/loom`](https://github.com/openjdk/loom/tree/fibers). Looma runs on two
-builds of it:
+[`fibers` branch of `openjdk/loom`](https://github.com/openjdk/loom/tree/fibers). Looma calls the
+JDK `mpsc-scheduler`, after the branch of the JDK sources that has it.
 
-- `pr227`, the pull request. It has `Thread.Affinity`: every setting of `Carriers.mpsc(n)` works.
-- `noaff`, the branch `mpsc-without-affinity` of `franz1981/loom`. It has no `Thread.Affinity`: only
-  `Carriers.mpsc(n)` works.
-
-Each build is at a fixed commit, named in step 3 below and in CI's
+The build is at a fixed commit, named in step 3 below and in CI's
 [`build.yml`](../.github/workflows/build.yml), nowhere else. A new commit changes these two places;
-the build names stay.
+the build name stays.
 
-There is no binary. Looma finds `Thread.Affinity` by reflection, so this module compiles at
-`release=28` on both, without `--enable-preview`. The root `pom.xml`'s `loom-jdk` profile adds it
-to the build on a JDK 28 or newer.
+There is no binary. This module compiles at `release=28`, without `--enable-preview`. The root
+`pom.xml`'s `loom-jdk` profile adds it to the build on a JDK 28 or newer.
 
 Building it takes about 15 minutes on 16 cores, and about 3 GB of disk.
 
@@ -127,8 +116,7 @@ Other systems have their tarball next to this one on builds.shipilev.net.
 **3. The sources**, at the commit of the build, in a folder of its own:
 
 ```sh
-BUILD=pr227 SHA=5766f815f7248a52bae73950b1c7a32532b872c0
-# or: BUILD=noaff SHA=33d7cd32dc9402386565878b8fcb0d5b664362e1
+BUILD=mpsc-scheduler SHA=425482c189d8274e1696685c09c067fe0abbbc46
 mkdir -p "$HOME/openjdk-loom-$BUILD" && cd "$HOME/openjdk-loom-$BUILD"
 curl -fsSL "https://github.com/franz1981/loom/archive/$SHA.tar.gz" | tar -xz --strip-components=1
 ```
@@ -163,7 +151,7 @@ bash configure --with-boot-jdk="$HOME/boot-jdk" --disable-warnings-as-errors \
 make images
 ```
 
-`--with-version-opt` makes `java -version` name the build and its commit (`28-internal-pr227-<commit>`);
+`--with-version-opt` makes `java -version` name the build and its commit (`28-internal-mpsc-scheduler-<commit>`);
 the benchmark's `summary.md` copies that line. `scripts/publish.sh` names the folder of the results
 after the build, without the commit.
 
@@ -172,66 +160,34 @@ after the build, without the commit.
 SDKMAN only links to that folder: keep it.
 
 ```sh
-sdk install java 28-loom-pr227 "$HOME/openjdk-loom-pr227/build/linux-x86_64-server-release/images/jdk"
+sdk install java 28-loom-mpsc-scheduler "$HOME/openjdk-loom-mpsc-scheduler/build/linux-x86_64-server-release/images/jdk"
 sdk env                                            # in this project
-java -version                                      # ... (build 28-internal-pr227-<commit>)
+java -version                                      # ... (build 28-internal-mpsc-scheduler-<commit>)
 javap 'java.lang.MpscVirtualThreadScheduler'       # no error: this is a JDK of the pull request
 ```
 
-The JDK without `Thread.Affinity` goes under another name, for example `28-loom-noaff`. Switch with
-`sdk use java 28-loom-noaff`.
-
 ## Running Looma on it
 
-It needs the `looma-mpsc-scheduler` jar on the classpath, next to `looma-core`, and
-`--enable-native-access=ALL-UNNAMED`: the install reads the CPUs with a native call, and pinning is
-one too. Build Looma once, on `pr227`, from the project root:
+It needs the `looma-mpsc-scheduler` jar on the classpath, next to `looma-core`. Build Looma once,
+from the project root:
 
 ```sh
 sdk env                 # reads .sdkmanrc
 mvn clean install       # builds every module, runs every test
-```
-
-The README runs the quick start on `pr227`. On `noaff`, only the config `mpsc`
-works:
-
-```sh
-sdk use java 28-loom-noaff
-java --enable-native-access=ALL-UNNAMED \
-     -cp core/target/looma-core-1.0-SNAPSHOT.jar:mpsc-scheduler/target/looma-mpsc-scheduler-1.0-SNAPSHOT.jar:examples/target/classes \
+java -cp core/target/looma-core-1.0-SNAPSHOT.jar:mpsc-scheduler/target/looma-mpsc-scheduler-1.0-SNAPSHOT.jar:examples/target/classes \
      io.github.pderop.looma.examples.quickstart.QuickStart mpsc   # the quick start, on two mpsc carriers
 ```
 
-The JVM first prints `WARNING: Using experimental MPSC virtual thread scheduler`, then:
-
-```
-greeting Ann (#1) on VirtualThread[#32,looma-/greeter]/runnable@mpsc-carrier-1
-greeting Bob (#2) on VirtualThread[#32,looma-/greeter]/runnable@mpsc-carrier-1
-hello Bob
-greeting Cid (#3) on VirtualThread[#32,looma-/greeter]/runnable@mpsc-carrier-0
-terminated: true
-```
-
-How to read it:
-
-```
-Ann, Bob, Cid -> one virtual thread, #32: it waits for the next message instead of ending
-Cid (100 ms)  -> the same thread, now on mpsc-carrier-0: with no affinity, an actor can change carrier
-```
+The output, and how to read it: the [README](../README.md#on-the-mpsc-scheduler).
 
 ## Tests
 
-The scheduler is set once per JVM, so `mvn -pl mpsc-scheduler -am test` runs three Surefire
+The scheduler is set once per JVM, so `mvn -pl mpsc-scheduler -am test` runs two Surefire
 executions. `core` runs the same contract suites on the builtin.
 
 | Execution | Flags | Runs |
 | --- | --- | --- |
-| `default-test` | the MPSC scheduler, 4 carriers, stealing | the actor suites of `core`; `MpscAffinityTest`: an actor never leaves its carrier, an offloaded thread can be stolen; `MpscTimerTest` and `MpscTimerStressTest`: timers on the target's carrier, direct and queued arms and cancels |
-| `install-test` | no scheduler flag, one JVM per class | `carriers(...)` installing `mpsc` (with each setting on its own and both, and with none), and refusing to once a virtual thread has run, or below a `maxPoolSize`. On Linux: each carrier on its own CPU, and the threads an actor makes keep every CPU: the JDK's pollers and timers, the common pool, `platformThreadFactory()`. Elsewhere: the carriers have no cluster |
-| `no-native-access-test` | `--illegal-native-access=deny` | the same install in a JVM that refuses native calls: it runs, and nothing is pinned |
-
-On the JDK without `Thread.Affinity`, the tests that need it are skipped. `MpscJdkTest` checks
-that the scheduler follows the JDK, and `MpscNoThreadAffinityTest` that only
-`Carriers.mpsc(n)` installs.
+| `default-test` | the MPSC scheduler, 4 carriers, stealing | the actor suites of `core`; `MpscDiscoveryTest`: the mailbox threads may move, no carrier is pinned; `MpscStealTest`: an idle carrier steals a thread from a busy one; `MpscTimerTest`: timers between two systems, and a stress of arms, cancels and deliveries through the queues |
+| `install-test` | no scheduler flag, one JVM per class | `carriers(...)` installing `mpsc`, a later `build()` finding it, `affine(true)` and `pinned(true)` giving the same pool, another count or `builtin(n)` refused, and refusing to install once a virtual thread has run, or below a `maxPoolSize`. On Linux: no carrier loses a CPU |
 
 Without `-am`, Maven takes `looma-core` from `~/.m2`, which may be older than the sources.

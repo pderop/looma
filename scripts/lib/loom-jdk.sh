@@ -7,7 +7,7 @@
 # anyway.
 #
 # There is only ONE JDK in play: Maven runs on the Loom JDK 28 itself -- `sdk env` reads
-# .sdkmanrc, which names 28-loom-pr227 -- so $JAVA_HOME already is the Loom JDK and these scripts simply
+# .sdkmanrc, which names 28-loom-mpsc-scheduler -- so $JAVA_HOME already is the Loom JDK and these scripts simply
 # follow it. $LOOM_JDK_HOME is still honoured, and still wins, for a one-off run against a
 # different Loom build than the one the build uses.
 #
@@ -23,7 +23,7 @@ elif command -v java >/dev/null 2>&1; then
 	_loom_jdk_home=$(cd "$(dirname "$(command -v java)")/.." && pwd)
 	_loom_jdk_origin='java on $PATH'
 else
-	echo "no JDK found -- run 'sdk env' (it selects 28-loom-pr227, see .sdkmanrc) or export JAVA_HOME" >&2
+	echo "no JDK found -- run 'sdk env' (it selects 28-loom-mpsc-scheduler, see .sdkmanrc) or export JAVA_HOME" >&2
 	exit 1
 fi
 
@@ -36,8 +36,7 @@ fi
 
 # A stock JDK 28, or another Loom build, sits right next to this one in SDKMAN and reports the same
 # version; it only fails much later, when the MPSC scheduler is missing. Only the builds of
-# openjdk/loom pull request 227 have it: the first one, with Thread.Affinity, and the later one,
-# without it. Both pass.
+# openjdk/loom pull request 227 have it.
 # Same probe for every entry point, so a shell and a build cannot silently disagree.
 if [ "${LOOM_JDK_REQUIRED:-1}" = 1 ] \
 	&& ! "$_loom_jdk_home/bin/javap" 'java.lang.MpscVirtualThreadScheduler' >/dev/null 2>&1; then

@@ -5,7 +5,7 @@
 #
 #   scripts/bench-user.sh                           # the CPUs of an AMD Ryzen 9 9950X
 #   scripts/bench-user.sh --users-per-group 8000    # the small case only
-#   scripts/bench-user.sh --hot-carrier 50          # a skewed load: the actors that start on carrier 0 get half the requests
+#   scripts/bench-user.sh --hot-carrier 50          # a skewed load: the actors placed on carrier 0 get half the requests
 #
 # Prerequisites: the Loom JDK selected (`sdk env`) and the project built. On Linux, it first runs
 # scripts/lib/linux-setup.sh, which needs sudo.
@@ -26,9 +26,9 @@ usage() {
 	echo
 	common_usage
 	cat <<'USAGE'
-The user benchmark has cases (a size of the groups), and each measure also runs at depth 0,
-then makes a walk run (perf record, UserGroupActor.walk out of line) and an epsilon run (no GC). Its
-warm-up is 10 seconds.
+The user benchmark has cases (a size of the groups). The first case also runs each measure at
+depth 0 (it does not depend on the size). Each case then makes a walk run (perf record,
+UserGroupActor.walk out of line) and an epsilon run (no GC). Its warm-up is 10 seconds, then until the JIT is quiet, at most 60 s more.
 
   --depth <n>              Users read per request. Default: 256.
   --no-depth0              No run at depth 0: each measure at --depth only.
@@ -65,7 +65,7 @@ bench_option() {
 bench_args() {
 	local s=$1 depth=$2 mode=$3
 	main=io.github.pderop.looma.examples.user.Main
-	args+=(-Dbench.scheduler="${s/jdk-pinned/jdk}" -Dbench.carriers="${#CARRIER_CPUS[@]}"
+	args+=(-Dbench.scheduler="$s" -Dbench.carriers="${#CARRIER_CPUS[@]}"
 		-Dbench.rate="$RATE" -Dbench.clientCpus="$CLIENT_LIST" -Dbench.depth="$depth"
 		-Dbench.usersPerGroup="$CASE_USERS" -Dbench.warmupSeconds="$WARMUP" -Dbench.measureSeconds="$MEASURE"
 		-Dbench.backendPid="$BACKEND_PID" -Dbench.clkTck="$CLK" -Dbench.hotCarrier="$HOT_CARRIER")
@@ -96,7 +96,7 @@ BACKEND_ARGS=(-Dbench.backendPort=8081 -Dbench.backendThreads="$BACKEND_THREADS"
 header "User benchmark" >"$OUT/summary.md"
 cat "$OUT/summary.md"
 
-n=$(((REPS * (1 + DEPTH0) + C2C * 3 + PERF + (STEP > 0) * RAMP_RUNS) * S * ${#CASES[@]}))
+n=$(((REPS * ${#CASES[@]} + REPS * DEPTH0 + (C2C * 3 + PERF + (STEP > 0) * RAMP_RUNS) * ${#CASES[@]}) * S))
 echo
 echo "user benchmark: about $((n * (WARMUP + MEASURE + 5) / 60 + 1)) minutes, $n runs$([ "$STEP" = 0 ] || echo ", plus the steps of the ramps")"
 start_backend
@@ -108,7 +108,7 @@ for c in "${CASES[@]}"; do
 	for ((r = 1; r <= ROUNDS; r++)); do
 		((REPS == 0)) || for s in $SCHEDULERS; do
 			run "r$r" "$s" "$DEPTH"
-			[ "$DEPTH0" = 0 ] || run "r$r" "$s" 0
+			[ "$DEPTH0" = 0 ] || [ "$c" != "${CASES[0]}" ] || run "r$r" "$s" 0
 		done
 		if ((r == 1)) && [ "$C2C" = 1 ]; then
 			c2c_runs "$DEPTH"
@@ -148,7 +148,7 @@ stop_backend
 		echo "- ${c%%:*}: ${c#*:} users per group, about $size per group."
 	done
 	echo
-	depths="at depth $DEPTH and at depth 0"
+	depths="at depth $DEPTH, and at depth 0 for ${CASES[0]%%:*} only"
 	[ "$DEPTH0" = 1 ] || depths="at depth $DEPTH only"
 	rounds_lines "$depths" "a run with perf c2c, one with perf stat, one with perf record for the walk, and one with the Epsilon GC, at depth $DEPTH"
 	ramp_lines
@@ -169,6 +169,7 @@ stop_backend
 	fi
 	echo
 	summary_tables
+	waits_table
 	[ "$STEP" = 0 ] || ramp_table
 } >>"$OUT/summary.md"
 rm -f "$OUT/rows.md"

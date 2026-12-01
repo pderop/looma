@@ -18,18 +18,21 @@ import java.util.Random;
 
 /**
  * How a request picks its key: a user or a session. Key {@code k} goes to actor
- * {@code k % actors}: a group, or a container. Actor {@code a} starts on
- * carrier {@code a % carriers}: one actor per carrier, or several.
+ * {@code k % actors}: a group, or a container. Actor {@code a} is placed on
+ * carrier {@code a % carriers}, its home carrier: one actor per carrier, or
+ * several. The home carrier is a label: the scheduler may run the actor on
+ * another carrier.
  *
  * <p>
  * With {@code hotCarrier} 0, a request picks any key: each actor gets the same
- * share of the requests. Otherwise, carrier 0 gets {@code hotCarrier} % of the
- * requests, shared by its actors, and the other carriers share the rest. Inside
- * each part, the actors get the same share. Each key of an actor can be picked.
+ * share of the requests. Otherwise, the actors placed on carrier 0 get
+ * {@code hotCarrier} % of the requests, and the other actors share the rest.
+ * Inside each part, the actors get the same share. Each key of an actor can be
+ * picked.
  *
  * <p>
- * With 20 actors on 10 carriers and {@code hotCarrier} 50: actors 0 and 10
- * start on carrier 0 and get 25% each; the 18 others 2.8% each.
+ * With 20 actors on 10 carriers and {@code hotCarrier} 50: actors 0 and 10 are
+ * placed on carrier 0 and get 25% each; the 18 others 2.8% each.
  *
  * @param keys
  *            the keys to pick from: 0 to {@code keys - 1}

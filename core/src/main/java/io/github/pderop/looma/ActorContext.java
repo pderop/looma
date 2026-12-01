@@ -31,14 +31,14 @@ import java.util.function.Supplier;
  * cascading stop, its path, and its place among its parent's children are
  * exactly the same whichever carrier it lands on. {@link Actor#onReceive} — and
  * every lifecycle hook — always runs on this actor's mailbox thread: a virtual
- * thread started from that home carrier's factory at the first message of an
- * empty mailbox, which ends once the mailbox is empty. Never two at once.
+ * thread started from that home carrier's factory when the actor starts, which
+ * waits once the mailbox is empty. One per actor.
  *
  * <p>
  * How that scheduling is actually implemented — and in particular whether a
- * home carrier is a real, pinned resource or just a conceptual grouping — is
- * implementation-defined; see {@link #vThreadFactory()} for the exact
- * per-implementation guarantee.
+ * home carrier is where the actor runs or only a label — is
+ * implementation-defined. Under both schedulers of this project it is only a
+ * label: it picks the actor's timer wheel. See {@link #vThreadFactory()}.
  *
  * <p>
  * An {@code ActorContext} is thread-safe and long-lived: it may legitimately be
@@ -49,9 +49,9 @@ import java.util.function.Supplier;
  * <p>
  * This interface is deliberately not an {@link java.util.concurrent.Executor}
  * and takes no {@code Runnable} directly: {@link #vThreadFactory()} is the sole
- * mechanism for moving blocking work off an actor's own mailbox thread, because
- * it is also the mechanism that carries the actor's carrier affinity to that
- * work — see there for exactly what it guarantees.
+ * mechanism for moving blocking work off an actor's own mailbox thread: it
+ * counts that work as in-flight, and it is where a scheduler can place it — see
+ * there for exactly what it guarantees.
  */
 public interface ActorContext {
 
@@ -141,7 +141,7 @@ public interface ActorContext {
 	 * children</b>: that many actors from the same {@code factory}, named
 	 * {@code name-0} … {@code name-(poolSize-1)}, and one returned {@link ActorRef}
 	 * spreading every {@code tell} and {@code ask} over them round-robin. Each has
-	 * a mailbox and mailbox threads of its own, so a child that blocks on I/O
+	 * a mailbox and a mailbox thread of its own, so a child that blocks on I/O
 	 * inside {@code onReceive} stalls only its own mailbox and its
 	 * {@code poolSize - 1} peers keep serving — a pool is the way to absorb
 	 * blocking work without offloading it to {@link #vThreadFactory()}. Ordering,
@@ -248,7 +248,7 @@ public interface ActorContext {
 	 * <p>
 	 * The home carrier is the only <em>deterministic</em> thing about an actor's
 	 * placement: which carrier a task happens to run on may, under a scheduler that
-	 * steals work, legitimately be a sibling carrier. An affinity assertion must be
+	 * steals work, legitimately be a sibling carrier. A placement assertion must be
 	 * made against this, never against the running carrier.
 	 *
 	 * <p>
@@ -272,16 +272,14 @@ public interface ActorContext {
 	 * {@code ctx.vThreadFactory().newThread(blockingWork).start()}.
 	 *
 	 * <p>
-	 * The affinity guarantee depends on which
-	 * {@code io.github.pderop.looma.spi.ActorScheduler} placed this actor: under a
-	 * carrier-affine scheduler, a thread created here starts on this actor's home
-	 * carrier, so it shares its locality and can complete work back into the actor
-	 * (e.g. {@code self().tell(result, self())}) without a cross-carrier hop, but
-	 * an idle carrier may steal it; the JDK builtin scheduler hands out a plain
-	 * virtual thread on the JDK's default scheduler instead. Either way, blocking
-	 * directly inside {@link Actor#onReceive} instead of offloading here occupies
-	 * this actor's own mailbox thread and stalls its own mailbox — that never
-	 * changes. Neighbours have mailbox threads of their own.
+	 * Where the thread runs depends on which
+	 * {@code io.github.pderop.looma.spi.ActorScheduler} placed this actor: under
+	 * the MPSC scheduler, a thread created here starts on the carrier of the thread
+	 * that starts it, and an idle carrier may steal it; the JDK builtin scheduler
+	 * hands out a plain virtual thread on the JDK's default scheduler. Either way,
+	 * blocking directly inside {@link Actor#onReceive} instead of offloading here
+	 * occupies this actor's own mailbox thread and stalls its own mailbox — that
+	 * never changes. Neighbours have mailbox threads of their own.
 	 *
 	 * <p>
 	 * The engine counts every thread created through this factory as in-flight

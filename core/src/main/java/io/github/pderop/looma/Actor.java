@@ -31,8 +31,7 @@ import java.util.Optional;
  * thread. The first message of an empty mailbox starts it. It runs the messages
  * and lifecycle hooks one at a time, and ends when the mailbox is empty; the
  * next {@code tell} starts a new one. See {@link ActorContext#vThreadFactory()}
- * for the per-scheduler affinity guarantee of extra threads created for
- * blocking work.
+ * for where the extra threads created for blocking work run.
  *
  * <p>
  * An actor's {@link ActorContext} is threaded through every hook's parameter
@@ -76,7 +75,7 @@ public interface Actor {
 	 * time gets the same context.
 	 *
 	 * <p>
-	 * Runs in the actor's first mailbox thread, through the same mailbox as
+	 * Runs in the actor's mailbox thread, through the same mailbox as
 	 * {@link #onReceive}, so it is guaranteed to complete before any message is
 	 * delivered — even if no message is ever sent.
 	 *
@@ -158,8 +157,9 @@ public interface Actor {
 	 * A <em>pin</em> (a JNI or foreign-function call on the stack) is the case that
 	 * is genuinely costly. {@code synchronized} no longer pins since JDK 24 (JEP
 	 * 491). A pin cannot unmount the virtual thread at all, so it holds the carrier
-	 * itself — one pool worker under the JDK builtin scheduler, but every actor
-	 * sharing that home carrier under a carrier-affine one.
+	 * itself: one worker under the JDK builtin scheduler, one carrier under the
+	 * MPSC one. The other threads queued on that carrier wait, unless another
+	 * carrier steals them.
 	 *
 	 * @param message
 	 *            the message to handle

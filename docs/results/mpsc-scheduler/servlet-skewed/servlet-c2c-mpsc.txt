@@ -1,0 +1,309 @@
+WARNING: failed to find node
+=================================================
+            Trace Event Information              
+=================================================
+  Total records                     :     160647
+  Locked Load/Store Operations      :        275
+  Load Operations                   :      37207
+  Loads - uncacheable               :          0
+  Loads - IO                        :          0
+  Loads - Miss                      :          0
+  Loads - no mapping                :      12447
+  Load Fill Buffer Hit              :          0
+  Load L1D hit                      :      22162
+  Load L2D hit                      :       1003
+  Load LLC hit                      :        611
+  Load Local HITM                   :        466
+  Load Remote HITM                  :        734
+  Load Remote HIT                   :          0
+  Load Local DRAM                   :        143
+  Load Remote DRAM                  :          0
+  Load MESI State Exclusive         :        143
+  Load MESI State Shared            :          0
+  Load LLC Misses                   :        877
+  Load access blocked by data       :          0
+  Load access blocked by address    :          0
+  Load HIT Local Peer               :          0
+  Load HIT Remote Peer              :          0
+  LLC Misses to Local DRAM          :       16.3%
+  LLC Misses to Remote DRAM         :        0.0%
+  LLC Misses to Remote cache (HIT)  :        0.0%
+  LLC Misses to Remote cache (HITM) :       83.7%
+  Store Operations                  :      13381
+  Store - uncacheable               :          3
+  Store - no mapping                :       1175
+  Store L1D Hit                     :      10129
+  Store L1D Miss                    :          0
+  Store No available memory level   :       1164
+  No Page Map Rejects               :      13223
+  Unable to parse data source       :     110059
+
+=================================================
+    Global Shared Cache Line Event Information   
+=================================================
+  Total Shared Cache Lines          :       1166
+  Load HITs on shared lines         :       1590
+  Fill Buffer Hits on shared lines  :          0
+  L1D hits on shared lines          :        366
+  L2D hits on shared lines          :          5
+  LLC hits on shared lines          :        475
+  Load hits on peer cache or nodes  :          0
+  Locked Access on shared lines     :         93
+  Blocked Access on shared lines    :          0
+  Store HITs on shared lines        :         98
+  Store L1D hits on shared lines    :         53
+  Store No available memory level   :         28
+  Total Merged records              :       1298
+
+=================================================
+                 c2c details                     
+=================================================
+  Events                            : ibs_op/ldlat=0/
+  Cachelines sort on                : Total HITMs
+  Cacheline data grouping           : offset,iaddr
+
+=================================================
+           Shared Data Cache Line Table          
+=================================================
+#
+#        ----------- Cacheline ----------      Tot  ------- Load Hitm -------    Total    Total    Total  --------- Stores --------  ----- Core Load Hit -----  - LLC Load Hit --  - RMT Load Hit --  --- Load Dram ----
+# Index             Address  Node  PA cnt     Hitm    Total  LclHitm  RmtHitm  records    Loads   Stores    L1Hit   L1Miss      N/A       FB       L1       L2    LclHit  LclHitm    RmtHit  RmtHitm       Lcl       Rmt
+# .....  ..................  ....  ......  .......  .......  .......  .......  .......  .......  .......  .......  .......  .......  .......  .......  .......  ........  .......  ........  .......  ........  ........
+#
+      0  0xffff8e0e1d126540     0       1    0.25%        3        0        3        3        3        0        0        0        0        0        0        0         0        0         0        3         0         0
+      1          0xb7cb8080     0       1    0.25%        3        1        2        5        4        1        0        0        1        0        1        0         0        1         0        2         0         0
+      2          0xffb80040     0       6    0.25%        3        0        3        7        6        1        1        0        0        0        3        0         0        0         0        3         0         0
+      3  0xffff8e0d41f03100     0      23    0.17%        2        0        2       26       26        0        0        0        0        0       24        0         0        0         0        2         0         0
+      4  0xffff8e0d448e8a40     0       5    0.17%        2        1        1        5        5        0        0        0        0        0        3        0         0        1         0        1         0         0
+      5  0xffff8e0d4ea24b40     0       1    0.17%        2        2        0        3        3        0        0        0        0        0        1        0         0        2         0        0         0         0
+      6  0xffff8e0e1ce2cb40     0       1    0.17%        2        2        0        2        2        0        0        0        0        0        0        0         0        2         0        0         0         0
+      7  0xffff8e0e1d124740     0       1    0.17%        2        0        2        2        2        0        0        0        0        0        0        0         0        0         0        2         0         0
+      8  0xffff8e0e1f77ef40     0       2    0.17%        2        0        2        3        3        0        0        0        0        0        1        0         0        0         0        2         0         0
+      9          0x8046dd80     0       2    0.17%        2        1        1        2        2        0        0        0        0        0        0        0         0        1         0        1         0         0
+     10          0x81247f80     0       2    0.17%        2        0        2        2        2        0        0        0        0        0        0        0         0        0         0        2         0         0
+     11          0x8126c3c0     0       5    0.17%        2        1        1        3        3        2        0        0        0        0        1        0         0        1         0        1         0         0
+     12          0x81cbd340     0       2    0.17%        2        0        2        2        2        0        0        0        0        0        0        0         0        0         0        2         0         0
+     13          0x81e496c0     0       2    0.17%        2        1        1        2        2        0        0        0        0        0        0        0         0        1         0        1         0         0
+     14          0x81e6fa80     0       3    0.17%        2        1        1        3        3        1        0        0        0        0        0        1         0        1         0        1         0         0
+     15          0x81e93a00     0       3    0.17%        2        1        1        2        2        1        0        0        0        0        0        0         0        1         0        1         0         0
+     16          0x81ed1940     0       2    0.17%        2        0        2        2        2        0        0        0        0        0        0        0         0        0         0        2         0         0
+     17          0xb2e2cf80     0       1    0.17%        2        0        2        2        2        0        0        0        0        0        0        0         0        0         0        2         0         0
+     18          0xb46d8700     0       5    0.17%        2        0        2        5        4        1        1        0        0        0        2        0         0        0         0        2         0         0
+     19          0xb4e6b700     0       1    0.17%        2        1        1       11       11        0        0        0        0        0        9        0         0        1         0        1         0         0
+     20          0xb5db8440     0       3    0.17%        2        0        2        3        3        0        0        0        0        0        1        0         0        0         0        2         0         0
+     21          0xb6732980     0       1    0.17%        2        2        0        7        7        0        0        0        0        0        4        0         0        2         0        0         1         0
+     22          0xb67809c0     0       1    0.17%        2        1        1        9        8        1        0        0        1        0        5        1         0        1         0        1         0         0
+     23          0xb756ffc0     0       1    0.17%        2        0        2        5        5        0        0        0        0        0        3        0         0        0         0        2         0         0
+     24          0xb78a4640     0       3    0.17%        2        1        1        3        3        0        0        0        0        0        1        0         0        1         0        1         0         0
+     25          0xb7c0fc80     0       1    0.17%        2        0        2        5        4        1        0        0        1        0        1        0         1        0         0        2         0         0
+     26          0xb8b90180     0       1    0.17%        2        1        1        4        4        0        0        0        0        0        1        0         1        1         0        1         0         0
+     27          0xffb02540     0       3    0.17%        2        0        2        5        5        0        0        0        0        0        3        0         0        0         0        2         0         0
+     28          0xfff835c0     0       5    0.17%        2        0        2        5        4        1        0        0        1        0        2        0         0        0         0        2         0         0
+     29      0x7c10a044d180     0      19    0.17%        2        0        2       20       13        8        3        0        4        0       11        0         0        0         0        2         0         0
+     30      0x7c10a044d1c0     0      33    0.17%        2        1        1       39       24       18        5        0       10        0       21        0         1        1         0        1         0         0
+
+=================================================
+      Shared Cache Line Distribution Pareto      
+=================================================
+#
+#        ----- HITM -----  ------- Store Refs ------  --------- Data address ---------                      ---------- cycles ----------    Total       cpu                                 Shared                         
+#   Num  RmtHitm  LclHitm   L1 Hit  L1 Miss      N/A              Offset  Node  PA cnt        Code address  rmt hitm  lcl hitm      load  records       cnt              Symbol             Object        Source:Line  Node
+# .....  .......  .......  .......  .......  .......  ..................  ....  ......  ..................  ........  ........  ........  .......  ........  ..................  .................  .................  ....
+#
+  ----------------------------------------------------------------------
+      0        3        0        0        0        0  0xffff8e0e1d126540
+  ----------------------------------------------------------------------
+         100.00%    0.00%    0.00%    0.00%    0.00%                 0x8     0       1  0xffffffffbb14eca3       387         0         0        3         2  [k] _raw_spin_lock  [kernel.kallsyms]  _raw_spin_lock+19   0
+
+  ----------------------------------------------------------------------
+      1        2        1        0        0        1          0xb7cb8080
+  ----------------------------------------------------------------------
+         100.00%  100.00%    0.00%    0.00%    0.00%                0x24     0       1      0x7c108ff52e3a       531        33         0        3         3  [.] void java.lang.VirtualThread.submitRunContinuation(boolean)  [JIT] tid 538484  void java.lang.VirtualThread.submitRunContinuation(boolean)+1594   0
+           0.00%    0.00%    0.00%    0.00%  100.00%                0x24     0       1      0x7c108ffbfd5e         0         0         0        1         1  [.] void java.lang.MpscCarrierThread.leaveParked()               [JIT] tid 538484  void java.lang.MpscCarrierThread.leaveParked()+990                 0
+
+  ----------------------------------------------------------------------
+      2        3        0        1        0        0          0xffb80040
+  ----------------------------------------------------------------------
+          33.33%    0.00%    0.00%    0.00%    0.00%                0x18     0       1      0x7c10a5888045       382         0         0        1         1  [.] long* Thaw<Config<(oop_kind)0, G1BarrierSet> >::thaw_fast<false>(stackChunkOopDesc*)                                                                                    libjvm.so  long* Thaw<Config<(oop_kind)0, G1BarrierSet> >::thaw_fast<false>(stackChunkOopDesc*)+133                                                                                   0
+           0.00%    0.00%  100.00%    0.00%    0.00%                0x18     0       1      0x7c10a58791c7         0         0         0        1         1  [.] FreezeBase::freeze_fast_existing_chunk()                                                                                                                                libjvm.so  FreezeBase::freeze_fast_existing_chunk()+199                                                                                                                               0
+          33.33%    0.00%    0.00%    0.00%    0.00%                0x1c     0       1      0x7c10a5878940       339         0         0        1         1  [.] Continuation::prepare_thaw(JavaThread*, bool)                                                                                                                           libjvm.so  Continuation::prepare_thaw(JavaThread*, bool)+144                                                                                                                          0
+          33.33%    0.00%    0.00%    0.00%    0.00%                0x24     0       1      0x7c10a5539a64       353         0         0        1         1  [.] AccessInternal::PostRuntimeDispatch<G1BarrierSet::AccessBarrier<286822ul, G1BarrierSet>, (AccessInternal::BarrierType)3, 286822ul>::oop_access_barrier(oopDesc*, long)  libjvm.so  AccessInternal::PostRuntimeDispatch<G1BarrierSet::AccessBarrier<286822ul, G1BarrierSet>, (AccessInternal::BarrierType)3, 286822ul>::oop_access_barrier(oopDesc*, long)+4   0
+
+  ----------------------------------------------------------------------
+      3        2        0        0        0        0  0xffff8e0d41f03100
+  ----------------------------------------------------------------------
+          50.00%    0.00%    0.00%    0.00%    0.00%                0x18     0       1  0xffffffffb9eaaeb7       425         0         0        1         1  [k] try_to_wake_up                         [kernel.kallsyms]  try_to_wake_up+103                         0
+          50.00%    0.00%    0.00%    0.00%    0.00%                0x34     0       1  0xffffffffb9eaafb0       426         0         0        2         2  [k] try_to_wake_up                         [kernel.kallsyms]  try_to_wake_up+352                         0
+
+  ----------------------------------------------------------------------
+      4        1        1        0        0        0  0xffff8e0d448e8a40
+  ----------------------------------------------------------------------
+         100.00%    0.00%    0.00%    0.00%    0.00%                0x10     0       1  0xffffffffba375254       373         0         0        1         1  [k] ep_poll           [kernel.kallsyms]  ep_poll+148            0
+           0.00%  100.00%    0.00%    0.00%    0.00%                0x24     0       1  0xffffffffba375248         0       100         0        1         1  [k] ep_poll           [kernel.kallsyms]  ep_poll+136            0
+
+  ----------------------------------------------------------------------
+      5        0        2        0        0        0  0xffff8e0d4ea24b40
+  ----------------------------------------------------------------------
+           0.00%  100.00%    0.00%    0.00%    0.00%                0x14     0       1  0xffffffffbafacb44         0       160         0        3         2  [k] cubictcp_cwnd_event  [kernel.kallsyms]  cubictcp_cwnd_event+36   0
+
+  ----------------------------------------------------------------------
+      6        0        2        0        0        0  0xffff8e0e1ce2cb40
+  ----------------------------------------------------------------------
+           0.00%  100.00%    0.00%    0.00%    0.00%                0x14     0       1  0xffffffffbafacb44         0        85         0        2         2  [k] cubictcp_cwnd_event  [kernel.kallsyms]  cubictcp_cwnd_event+36   0
+
+  ----------------------------------------------------------------------
+      7        2        0        0        0        0  0xffff8e0e1d124740
+  ----------------------------------------------------------------------
+         100.00%    0.00%    0.00%    0.00%    0.00%                 0x8     0       1  0xffffffffbb14eca3       400         0         0        2         2  [k] _raw_spin_lock  [kernel.kallsyms]  _raw_spin_lock+19   0
+
+  ----------------------------------------------------------------------
+      8        2        0        0        0        0  0xffff8e0e1f77ef40
+  ----------------------------------------------------------------------
+         100.00%    0.00%    0.00%    0.00%    0.00%                 0x8     0       1  0xffffffffbb14eca3       595         0         0        2         2  [k] _raw_spin_lock       [kernel.kallsyms]  _raw_spin_lock+19         0
+
+  ----------------------------------------------------------------------
+      9        1        1        0        0        0          0x8046dd80
+  ----------------------------------------------------------------------
+         100.00%    0.00%    0.00%    0.00%    0.00%                0x30     0       1      0x7c109001265f       372         0         0        1         1  [.] void io.github.pderop.looma.examples.servlet.FraudDetectorActor.onReceive(io.github.pderop.looma.Message, io.github.pderop.looma.ActorRef, io.github.pderop.looma.ActorContext)  [JIT] tid 538484  void io.github.pderop.looma.examples.servlet.FraudDetectorActor.onReceive(io.github.pderop.looma.Message, io.github.pderop.looma.ActorRef, io.github.pderop.looma.ActorContext)+1503   0
+           0.00%  100.00%    0.00%    0.00%    0.00%                0x34     0       1      0x7c109001263a         0        46         0        1         1  [.] void io.github.pderop.looma.examples.servlet.FraudDetectorActor.onReceive(io.github.pderop.looma.Message, io.github.pderop.looma.ActorRef, io.github.pderop.looma.ActorContext)  [JIT] tid 538484  void io.github.pderop.looma.examples.servlet.FraudDetectorActor.onReceive(io.github.pderop.looma.Message, io.github.pderop.looma.ActorRef, io.github.pderop.looma.ActorContext)+1466   0
+
+  ----------------------------------------------------------------------
+     10        2        0        0        0        0          0x81247f80
+  ----------------------------------------------------------------------
+          50.00%    0.00%    0.00%    0.00%    0.00%                0x10     0       1      0x7c109001265f       374         0         0        1         1  [.] void io.github.pderop.looma.examples.servlet.FraudDetectorActor.onReceive(io.github.pderop.looma.Message, io.github.pderop.looma.ActorRef, io.github.pderop.looma.ActorContext)  [JIT] tid 538484  void io.github.pderop.looma.examples.servlet.FraudDetectorActor.onReceive(io.github.pderop.looma.Message, io.github.pderop.looma.ActorRef, io.github.pderop.looma.ActorContext)+1503   0
+          50.00%    0.00%    0.00%    0.00%    0.00%                0x28     0       1      0x7c109001267e       369         0         0        1         1  [.] void io.github.pderop.looma.examples.servlet.FraudDetectorActor.onReceive(io.github.pderop.looma.Message, io.github.pderop.looma.ActorRef, io.github.pderop.looma.ActorContext)  [JIT] tid 538484  void io.github.pderop.looma.examples.servlet.FraudDetectorActor.onReceive(io.github.pderop.looma.Message, io.github.pderop.looma.ActorRef, io.github.pderop.looma.ActorContext)+1534   0
+
+  ----------------------------------------------------------------------
+     11        1        1        0        0        0          0x8126c3c0
+  ----------------------------------------------------------------------
+           0.00%    0.00%    0.00%    0.00%    0.00%                 0x0     0       1      0x7c1090012671         0         0         0        0         1  [.] void io.github.pderop.looma.examples.servlet.FraudDetectorActor.onReceive(io.github.pderop.looma.Message, io.github.pderop.looma.ActorRef, io.github.pderop.looma.ActorContext)  [JIT] tid 538484  void io.github.pderop.looma.examples.servlet.FraudDetectorActor.onReceive(io.github.pderop.looma.Message, io.github.pderop.looma.ActorRef, io.github.pderop.looma.ActorContext)+1521   0
+         100.00%  100.00%    0.00%    0.00%    0.00%                 0x4     0       1      0x7c109001263a       360        93         0        2         2  [.] void io.github.pderop.looma.examples.servlet.FraudDetectorActor.onReceive(io.github.pderop.looma.Message, io.github.pderop.looma.ActorRef, io.github.pderop.looma.ActorContext)  [JIT] tid 538484  void io.github.pderop.looma.examples.servlet.FraudDetectorActor.onReceive(io.github.pderop.looma.Message, io.github.pderop.looma.ActorRef, io.github.pderop.looma.ActorContext)+1466   0
+           0.00%    0.00%    0.00%    0.00%    0.00%                 0x4     0       1      0x7c109001267a         0         0         0        0         1  [.] void io.github.pderop.looma.examples.servlet.FraudDetectorActor.onReceive(io.github.pderop.looma.Message, io.github.pderop.looma.ActorRef, io.github.pderop.looma.ActorContext)  [JIT] tid 538484  void io.github.pderop.looma.examples.servlet.FraudDetectorActor.onReceive(io.github.pderop.looma.Message, io.github.pderop.looma.ActorRef, io.github.pderop.looma.ActorContext)+1530   0
+
+  ----------------------------------------------------------------------
+     12        2        0        0        0        0          0x81cbd340
+  ----------------------------------------------------------------------
+          50.00%    0.00%    0.00%    0.00%    0.00%                0x14     0       1      0x7c109001263a       358         0         0        1         1  [.] void io.github.pderop.looma.examples.servlet.FraudDetectorActor.onReceive(io.github.pderop.looma.Message, io.github.pderop.looma.ActorRef, io.github.pderop.looma.ActorContext)  [JIT] tid 538484  void io.github.pderop.looma.examples.servlet.FraudDetectorActor.onReceive(io.github.pderop.looma.Message, io.github.pderop.looma.ActorRef, io.github.pderop.looma.ActorContext)+1466   0
+          50.00%    0.00%    0.00%    0.00%    0.00%                0x18     0       1      0x7c109001267e       342         0         0        1         1  [.] void io.github.pderop.looma.examples.servlet.FraudDetectorActor.onReceive(io.github.pderop.looma.Message, io.github.pderop.looma.ActorRef, io.github.pderop.looma.ActorContext)  [JIT] tid 538484  void io.github.pderop.looma.examples.servlet.FraudDetectorActor.onReceive(io.github.pderop.looma.Message, io.github.pderop.looma.ActorRef, io.github.pderop.looma.ActorContext)+1534   0
+
+  ----------------------------------------------------------------------
+     13        1        1        0        0        0          0x81e496c0
+  ----------------------------------------------------------------------
+           0.00%  100.00%    0.00%    0.00%    0.00%                0x18     0       1      0x7c1090012b6b         0        75         0        1         1  [.] void io.github.pderop.looma.examples.servlet.FraudDetectorActor.onReceive(io.github.pderop.looma.Message, io.github.pderop.looma.ActorRef, io.github.pderop.looma.ActorContext)  [JIT] tid 538484  void io.github.pderop.looma.examples.servlet.FraudDetectorActor.onReceive(io.github.pderop.looma.Message, io.github.pderop.looma.ActorRef, io.github.pderop.looma.ActorContext)+2795   0
+         100.00%    0.00%    0.00%    0.00%    0.00%                0x28     0       1      0x7c109001267e       246         0         0        1         1  [.] void io.github.pderop.looma.examples.servlet.FraudDetectorActor.onReceive(io.github.pderop.looma.Message, io.github.pderop.looma.ActorRef, io.github.pderop.looma.ActorContext)  [JIT] tid 538484  void io.github.pderop.looma.examples.servlet.FraudDetectorActor.onReceive(io.github.pderop.looma.Message, io.github.pderop.looma.ActorRef, io.github.pderop.looma.ActorContext)+1534   0
+
+  ----------------------------------------------------------------------
+     14        1        1        0        0        0          0x81e6fa80
+  ----------------------------------------------------------------------
+           0.00%  100.00%    0.00%    0.00%    0.00%                0x34     0       1      0x7c109001263a         0        90         0        1         1  [.] void io.github.pderop.looma.examples.servlet.FraudDetectorActor.onReceive(io.github.pderop.looma.Message, io.github.pderop.looma.ActorRef, io.github.pderop.looma.ActorContext)  [JIT] tid 538484  void io.github.pderop.looma.examples.servlet.FraudDetectorActor.onReceive(io.github.pderop.looma.Message, io.github.pderop.looma.ActorRef, io.github.pderop.looma.ActorContext)+1466   0
+         100.00%    0.00%    0.00%    0.00%    0.00%                0x38     0       1      0x7c109001267e       595         0         9        2         2  [.] void io.github.pderop.looma.examples.servlet.FraudDetectorActor.onReceive(io.github.pderop.looma.Message, io.github.pderop.looma.ActorRef, io.github.pderop.looma.ActorContext)  [JIT] tid 538484  void io.github.pderop.looma.examples.servlet.FraudDetectorActor.onReceive(io.github.pderop.looma.Message, io.github.pderop.looma.ActorRef, io.github.pderop.looma.ActorContext)+1534   0
+           0.00%    0.00%    0.00%    0.00%    0.00%                0x38     0       1      0x7c1090012b8c         0         0         0        0         1  [.] void io.github.pderop.looma.examples.servlet.FraudDetectorActor.onReceive(io.github.pderop.looma.Message, io.github.pderop.looma.ActorRef, io.github.pderop.looma.ActorContext)  [JIT] tid 538484  void io.github.pderop.looma.examples.servlet.FraudDetectorActor.onReceive(io.github.pderop.looma.Message, io.github.pderop.looma.ActorRef, io.github.pderop.looma.ActorContext)+2828   0
+
+  ----------------------------------------------------------------------
+     15        1        1        0        0        0          0x81e93a00
+  ----------------------------------------------------------------------
+           0.00%    0.00%    0.00%    0.00%    0.00%                0x30     0       1      0x7c1090012671         0         0         0        0         1  [.] void io.github.pderop.looma.examples.servlet.FraudDetectorActor.onReceive(io.github.pderop.looma.Message, io.github.pderop.looma.ActorRef, io.github.pderop.looma.ActorContext)  [JIT] tid 538484  void io.github.pderop.looma.examples.servlet.FraudDetectorActor.onReceive(io.github.pderop.looma.Message, io.github.pderop.looma.ActorRef, io.github.pderop.looma.ActorContext)+1521   0
+         100.00%    0.00%    0.00%    0.00%    0.00%                0x34     0       1      0x7c109001263a       378         0         0        1         1  [.] void io.github.pderop.looma.examples.servlet.FraudDetectorActor.onReceive(io.github.pderop.looma.Message, io.github.pderop.looma.ActorRef, io.github.pderop.looma.ActorContext)  [JIT] tid 538484  void io.github.pderop.looma.examples.servlet.FraudDetectorActor.onReceive(io.github.pderop.looma.Message, io.github.pderop.looma.ActorRef, io.github.pderop.looma.ActorContext)+1466   0
+           0.00%  100.00%    0.00%    0.00%    0.00%                0x38     0       1      0x7c1090012b6b         0        93         0        1         1  [.] void io.github.pderop.looma.examples.servlet.FraudDetectorActor.onReceive(io.github.pderop.looma.Message, io.github.pderop.looma.ActorRef, io.github.pderop.looma.ActorContext)  [JIT] tid 538484  void io.github.pderop.looma.examples.servlet.FraudDetectorActor.onReceive(io.github.pderop.looma.Message, io.github.pderop.looma.ActorRef, io.github.pderop.looma.ActorContext)+2795   0
+
+  ----------------------------------------------------------------------
+     16        2        0        0        0        0          0x81ed1940
+  ----------------------------------------------------------------------
+          50.00%    0.00%    0.00%    0.00%    0.00%                0x20     0       1      0x7c109001265f       285         0         0        1         1  [.] void io.github.pderop.looma.examples.servlet.FraudDetectorActor.onReceive(io.github.pderop.looma.Message, io.github.pderop.looma.ActorRef, io.github.pderop.looma.ActorContext)  [JIT] tid 538484  void io.github.pderop.looma.examples.servlet.FraudDetectorActor.onReceive(io.github.pderop.looma.Message, io.github.pderop.looma.ActorRef, io.github.pderop.looma.ActorContext)+1503   0
+          50.00%    0.00%    0.00%    0.00%    0.00%                0x28     0       1      0x7c1090012b6b       389         0         0        1         1  [.] void io.github.pderop.looma.examples.servlet.FraudDetectorActor.onReceive(io.github.pderop.looma.Message, io.github.pderop.looma.ActorRef, io.github.pderop.looma.ActorContext)  [JIT] tid 538484  void io.github.pderop.looma.examples.servlet.FraudDetectorActor.onReceive(io.github.pderop.looma.Message, io.github.pderop.looma.ActorRef, io.github.pderop.looma.ActorContext)+2795   0
+
+  ----------------------------------------------------------------------
+     17        2        0        0        0        0          0xb2e2cf80
+  ----------------------------------------------------------------------
+          50.00%    0.00%    0.00%    0.00%    0.00%                 0x8     0       1      0x7c108ffc8643       351         0         0        1         1  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelopes()                                                                                                                  [JIT] tid 538484  void io.github.pderop.looma.impl.ActorCell.runEnvelopes()+195                                                                                                                    0
+          50.00%    0.00%    0.00%    0.00%    0.00%                 0x8     0       1      0x7c108fffb03c       341         0         0        1         1  [.] void io.github.pderop.looma.examples.servlet.ServletActor.onReceive(io.github.pderop.looma.Message, io.github.pderop.looma.ActorRef, io.github.pderop.looma.ActorContext)  [JIT] tid 538484  void io.github.pderop.looma.examples.servlet.ServletActor.onReceive(io.github.pderop.looma.Message, io.github.pderop.looma.ActorRef, io.github.pderop.looma.ActorContext)+2364   0
+
+  ----------------------------------------------------------------------
+     18        2        0        1        0        0          0xb46d8700
+  ----------------------------------------------------------------------
+           0.00%    0.00%  100.00%    0.00%    0.00%                0x29     0       1      0x7c108ff49e48         0         0         0        1         1  [.] void jdk.internal.vm.Continuation.run()                    [JIT] tid 538484  void jdk.internal.vm.Continuation.run()+456                      0
+          50.00%    0.00%    0.00%    0.00%    0.00%                0x30     0       1      0x7c108ffc8afb       318         0         0        2         2  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelopes()  [JIT] tid 538484  void io.github.pderop.looma.impl.ActorCell.runEnvelopes()+1403   0
+          50.00%    0.00%    0.00%    0.00%    0.00%                0x34     0       1      0x7c108ff49cfe        26         0         0        1         1  [.] void jdk.internal.vm.Continuation.run()                    [JIT] tid 538484  void jdk.internal.vm.Continuation.run()+126                      0
+
+  ----------------------------------------------------------------------
+     19        1        1        0        0        0          0xb4e6b700
+  ----------------------------------------------------------------------
+           0.00%  100.00%    0.00%    0.00%    0.00%                0x20     0       1      0x7c108ff68bdd         0       232         0        3         2  [.] boolean java.lang.MpscCarrierThread.workBeforeBlocking()                                                                         [JIT] tid 538484  boolean java.lang.MpscCarrierThread.workBeforeBlocking()+733                                                                           0
+         100.00%    0.00%    0.00%    0.00%    0.00%                0x20     0       1      0x7c108ffc0599       399         0         0        4         4  [.] void java.lang.MpscCarrierThread.leaveParked()                                                                                   [JIT] tid 538484  void java.lang.MpscCarrierThread.leaveParked()+3097                                                                                    0
+
+  ----------------------------------------------------------------------
+     20        2        0        0        0        0          0xb5db8440
+  ----------------------------------------------------------------------
+         100.00%    0.00%    0.00%    0.00%    0.00%                0x10     0       1      0x7c108ff969af       319         0         0        2         1  [.] void jdk.internal.vm.Continuation.enter(jdk.internal.vm.Continuation, boolean)  [JIT] tid 538484  void jdk.internal.vm.Continuation.enter(jdk.internal.vm.Continuation, boolean)+8367   0
+
+  ----------------------------------------------------------------------
+     21        0        2        0        0        0          0xb6732980
+  ----------------------------------------------------------------------
+           0.00%   50.00%    0.00%    0.00%    0.00%                0x28     0       1      0x7c108ff68dc1         0        93       102        4         4  [.] boolean java.lang.MpscCarrierThread.workBeforeBlocking()  [JIT] tid 538484  boolean java.lang.MpscCarrierThread.workBeforeBlocking()+1217   0
+           0.00%   50.00%    0.00%    0.00%    0.00%                0x28     0       1      0x7c108ffd45e7         0        66         0        1         1  [.] void java.lang.MpscCarrierThread.run()                    [JIT] tid 538484  void java.lang.MpscCarrierThread.run()+2151                     0
+
+  ----------------------------------------------------------------------
+     22        1        1        0        0        1          0xb67809c0
+  ----------------------------------------------------------------------
+         100.00%    0.00%    0.00%    0.00%    0.00%                0x2c     0       1      0x7c108ff52e3a       394         0         0        2         2  [.] void java.lang.VirtualThread.submitRunContinuation(boolean)    [JIT] tid 538484  void java.lang.VirtualThread.submitRunContinuation(boolean)+1594    0
+           0.00%  100.00%    0.00%    0.00%    0.00%                0x2c     0       1      0x7c108ffc0766         0       516         0        1         1  [.] void java.lang.MpscCarrierThread.leaveParked()                 [JIT] tid 538484  void java.lang.MpscCarrierThread.leaveParked()+3558                 0
+           0.00%    0.00%    0.00%    0.00%  100.00%                0x2c     0       1      0x7c108ffbfd5e         0         0         0        1         1  [.] void java.lang.MpscCarrierThread.leaveParked()                 [JIT] tid 538484  void java.lang.MpscCarrierThread.leaveParked()+990                  0
+
+  ----------------------------------------------------------------------
+     23        2        0        0        0        0          0xb756ffc0
+  ----------------------------------------------------------------------
+          50.00%    0.00%    0.00%    0.00%    0.00%                0x38     0       1      0x7c108ff68bdd       426         0         0        3         3  [.] boolean java.lang.MpscCarrierThread.workBeforeBlocking()  [JIT] tid 538484  boolean java.lang.MpscCarrierThread.workBeforeBlocking()+733   0
+          50.00%    0.00%    0.00%    0.00%    0.00%                0x38     0       1      0x7c108ffbfe7e       382         0         0        1         1  [.] void java.lang.MpscCarrierThread.leaveParked()            [JIT] tid 538484  void java.lang.MpscCarrierThread.leaveParked()+1278            0
+
+  ----------------------------------------------------------------------
+     24        1        1        0        0        0          0xb78a4640
+  ----------------------------------------------------------------------
+         100.00%    0.00%    0.00%    0.00%    0.00%                0x10     0       1      0x7c108ffc8643       322         0         0        1         1  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelopes()                                                                                                                  [JIT] tid 538484  void io.github.pderop.looma.impl.ActorCell.runEnvelopes()+195                                                                                                                   0
+           0.00%  100.00%    0.00%    0.00%    0.00%                0x10     0       1      0x7c108ffc8a62         0       109         0        1         1  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelopes()                                                                                                                  [JIT] tid 538484  void io.github.pderop.looma.impl.ActorCell.runEnvelopes()+1250                                                                                                                  0
+
+  ----------------------------------------------------------------------
+     25        2        0        0        0        1          0xb7c0fc80
+  ----------------------------------------------------------------------
+          50.00%    0.00%    0.00%    0.00%    0.00%                0x24     0       1      0x7c108ff52e3a       337         0         0        1         1  [.] void java.lang.VirtualThread.submitRunContinuation(boolean)  [JIT] tid 538484  void java.lang.VirtualThread.submitRunContinuation(boolean)+1594   0
+          50.00%    0.00%    0.00%    0.00%    0.00%                0x24     0       1      0x7c108ffd3fa8       468         0       187        2         3  [.] void java.lang.MpscCarrierThread.run()                       [JIT] tid 538484  void java.lang.MpscCarrierThread.run()+552                         0
+           0.00%    0.00%    0.00%    0.00%  100.00%                0x24     0       1      0x7c108ffbfd5e         0         0         0        1         1  [.] void java.lang.MpscCarrierThread.leaveParked()               [JIT] tid 538484  void java.lang.MpscCarrierThread.leaveParked()+990                 0
+
+  ----------------------------------------------------------------------
+     26        1        1        0        0        0          0xb8b90180
+  ----------------------------------------------------------------------
+           0.00%  100.00%    0.00%    0.00%    0.00%                0x14     0       1      0x7c108ff52c5d         0        86        85        2         2  [.] void java.lang.VirtualThread.submitRunContinuation(boolean)  [JIT] tid 538484  void java.lang.VirtualThread.submitRunContinuation(boolean)+1117   0
+         100.00%    0.00%    0.00%    0.00%    0.00%                0x14     0       1      0x7c108ffd41f5       342         0         0        1         1  [.] void java.lang.MpscCarrierThread.run()                       [JIT] tid 538484  void java.lang.MpscCarrierThread.run()+1141                        0
+
+  ----------------------------------------------------------------------
+     27        2        0        0        0        0          0xffb02540
+  ----------------------------------------------------------------------
+          50.00%    0.00%    0.00%    0.00%    0.00%                 0x8     0       1      0x7c10a5888040       418         0         0        1         1  [.] long* Thaw<Config<(oop_kind)0, G1BarrierSet> >::thaw_fast<false>(stackChunkOopDesc*)  libjvm.so  long* Thaw<Config<(oop_kind)0, G1BarrierSet> >::thaw_fast<false>(stackChunkOopDesc*)+128   0
+          50.00%    0.00%    0.00%    0.00%    0.00%                 0x8     0       1      0x7c10a5888045       429         0         0        1         1  [.] long* Thaw<Config<(oop_kind)0, G1BarrierSet> >::thaw_fast<false>(stackChunkOopDesc*)  libjvm.so  long* Thaw<Config<(oop_kind)0, G1BarrierSet> >::thaw_fast<false>(stackChunkOopDesc*)+133   0
+
+  ----------------------------------------------------------------------
+     28        2        0        0        0        1          0xfff835c0
+  ----------------------------------------------------------------------
+           0.00%    0.00%    0.00%    0.00%  100.00%                0x14     0       1      0x7c10a5888053         0         0         0        1         1  [.] long* Thaw<Config<(oop_kind)0, G1BarrierSet> >::thaw_fast<false>(stackChunkOopDesc*)                                                                                    libjvm.so  long* Thaw<Config<(oop_kind)0, G1BarrierSet> >::thaw_fast<false>(stackChunkOopDesc*)+147                                                                                   0
+         100.00%    0.00%    0.00%    0.00%    0.00%                0x1c     0       1      0x7c10a5539a64       403         0         0        2         2  [.] AccessInternal::PostRuntimeDispatch<G1BarrierSet::AccessBarrier<286822ul, G1BarrierSet>, (AccessInternal::BarrierType)3, 286822ul>::oop_access_barrier(oopDesc*, long)  libjvm.so  AccessInternal::PostRuntimeDispatch<G1BarrierSet::AccessBarrier<286822ul, G1BarrierSet>, (AccessInternal::BarrierType)3, 286822ul>::oop_access_barrier(oopDesc*, long)+4   0
+
+  ----------------------------------------------------------------------
+     29        2        0        3        0        4      0x7c10a044d180
+  ----------------------------------------------------------------------
+           0.00%    0.00%   33.33%    0.00%    0.00%                 0x0     0       1      0x7c108ff49cec         0         0         0        1         1  [.] void jdk.internal.vm.Continuation.run()                                                                                          [JIT] tid 538484  void jdk.internal.vm.Continuation.run()+108                                                                                            0
+           0.00%    0.00%   33.33%    0.00%   25.00%                 0x0     0       1      0x7c108ff49e64         0         0         0        2         2  [.] void jdk.internal.vm.Continuation.run()                                                                                          [JIT] tid 538484  void jdk.internal.vm.Continuation.run()+484                                                                                            0
+          50.00%    0.00%    0.00%    0.00%    0.00%                 0x8     0       1      0x7c109001ae4a       362         0         0        1         1  [.] void java.lang.VirtualThread.runContinuation()                                                                                   [JIT] tid 538484  void java.lang.VirtualThread.runContinuation()+458                                                                                     0
+           0.00%    0.00%   33.33%    0.00%    0.00%                0x10     0       1      0x7c109001aed5         0         0         0        1         2  [.] void java.lang.VirtualThread.runContinuation()                                                                                   [JIT] tid 538484  void java.lang.VirtualThread.runContinuation()+597                                                                                     0
+           0.00%    0.00%    0.00%    0.00%   50.00%                0x20     0       1      0x7c108ff49e64         0         0         0        2         2  [.] void jdk.internal.vm.Continuation.run()                                                                                          [JIT] tid 538484  void jdk.internal.vm.Continuation.run()+484                                                                                            0
+          50.00%    0.00%    0.00%    0.00%    0.00%                0x28     0       1      0x7c108ffc874f       285         0         0        1         1  [.] void io.github.pderop.looma.impl.ActorCell.runEnvelopes()                                                                        [JIT] tid 538484  void io.github.pderop.looma.impl.ActorCell.runEnvelopes()+463                                                                          0
+           0.00%    0.00%    0.00%    0.00%   25.00%                0x30     0       1      0x7c109001aed5         0         0         0        1         1  [.] void java.lang.VirtualThread.runContinuation()                                                                                   [JIT] tid 538484  void java.lang.VirtualThread.runContinuation()+597                                                                                     0
+
+  ----------------------------------------------------------------------
+     30        1        1        5        0       10      0x7c10a044d1c0
+  ----------------------------------------------------------------------
+           0.00%    0.00%   20.00%    0.00%   10.00%                 0x0     0       1      0x7c108ff49cec         0         0         0        2         2  [.] void jdk.internal.vm.Continuation.run()                                                                                                                                             [JIT] tid 538484  void jdk.internal.vm.Continuation.run()+108                                                                                                                                               0
+           0.00%    0.00%   20.00%    0.00%   70.00%                 0x0     0       1      0x7c108ff49e64         0         0         0        8         5  [.] void jdk.internal.vm.Continuation.run()                                                                                                                                             [JIT] tid 538484  void jdk.internal.vm.Continuation.run()+484                                                                                                                                               0
+           0.00%    0.00%   20.00%    0.00%   20.00%                0x10     0       1      0x7c109001aed5         0         0         0        3         4  [.] void java.lang.VirtualThread.runContinuation()                                                                                                                                      [JIT] tid 538484  void java.lang.VirtualThread.runContinuation()+597                                                                                                                                        0
+           0.00%  100.00%    0.00%    0.00%    0.00%                0x28     0       1      0x7c108ff49dd7         0        92         0        6         6  [.] void jdk.internal.vm.Continuation.run()                                                                                                                                             [JIT] tid 538484  void jdk.internal.vm.Continuation.run()+343                                                                                                                                               0
+         100.00%    0.00%    0.00%    0.00%    0.00%                0x30     0       1      0x7c109001acc4       394         0         0        1         1  [.] void java.lang.VirtualThread.runContinuation()                                                                                                                                      [JIT] tid 538484  void java.lang.VirtualThread.runContinuation()+68                                                                                                                                         0
+           0.00%    0.00%   20.00%    0.00%    0.00%                0x30     0       1      0x7c109001ae39         0         0         0        1         1  [.] void java.lang.VirtualThread.runContinuation()                                                                                                                                      [JIT] tid 538484  void java.lang.VirtualThread.runContinuation()+441                                                                                                                                        0
+           0.00%    0.00%   20.00%    0.00%    0.00%                0x30     0       1      0x7c109001aed5         0         0         0        1         1  [.] void java.lang.VirtualThread.runContinuation()                                                                                                                                      [JIT] tid 538484  void java.lang.VirtualThread.runContinuation()+597                                                                                                                                        0

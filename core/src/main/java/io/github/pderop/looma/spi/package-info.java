@@ -14,9 +14,9 @@
 
 /**
  * The {@link java.util.ServiceLoader} contract through which an
- * {@link io.github.pderop.looma.ActorSystem} reaches a carrier-affine scheduler
- * without {@code core} ever depending on one at compile time, and the
- * mailbox-queue factory a caller can plug in on the builder.
+ * {@link io.github.pderop.looma.ActorSystem} reaches another scheduler, such as
+ * the MPSC one, without {@code core} ever depending on one at compile time, and
+ * the mailbox-queue factory a caller can plug in on the builder.
  *
  * <p>
  * {@link io.github.pderop.looma.spi.ActorSchedulerProvider} is what

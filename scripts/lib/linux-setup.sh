@@ -8,9 +8,7 @@
 # than the effect being measured.
 #
 #   governor=performance     A core that idles at 800 MHz and ramps takes the ramp-up out on
-#                            whichever run happened to touch it first. The carrier-affine run
-#                            parks and wakes on the SAME cores by construction, so it is exactly
-#                            the run whose cores an ondemand governor treats differently.
+#                            whichever run happened to touch it first.
 #   turbo off                Per-core turbo bins depend on how many neighbours are busy and how
 #                            hot the package is, i.e. on the run before this one. It is the
 #                            single biggest source of "the same run gave a different answer".

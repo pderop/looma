@@ -25,13 +25,12 @@ import java.util.concurrent.TimeUnit;
  *
  * <p>
  * This interface is deliberately small. The engine no longer dispatches
- * per-message tasks onto an {@code Executor}: an actor runs on a virtual thread
- * only while it has messages, its mailbox thread. The first message of an empty
- * mailbox starts it, from {@link #mailboxThreadFactory(int)}, unless
- * {@link #keepMailboxThreadsAlive()} keeps the last one waiting. Resist growing
- * this interface. A concern that is not placement or topology (topology probing
- * aside, which is diagnostics-only, see below) belongs somewhere else, never
- * here.
+ * per-message tasks onto an {@code Executor}: an actor runs on one virtual
+ * thread for its whole life, its mailbox thread, from
+ * {@link #mailboxThreadFactory(int)}. It parks when its mailbox is empty, and
+ * the next message wakes it. Resist growing this interface. A concern that is
+ * not placement or topology (topology probing aside, which is diagnostics-only,
+ * see below) belongs somewhere else, never here.
  *
  * <p>
  * <b>{@link #pinnedCpu()} is current-thread; {@link #clusterOf(int)} is
@@ -98,20 +97,6 @@ public interface ActorScheduler extends AutoCloseable {
 	 * {@code false}.
 	 */
 	default boolean mailboxThreadsStayOnCarrier() {
-		return false;
-	}
-
-	/**
-	 * Returns {@code true} if a mailbox thread with an empty mailbox should wait
-	 * for the next message, instead of ending. The next message then wakes it, and
-	 * no new thread starts. Looma reads it once, when the system is built. Default
-	 * {@code false}.
-	 *
-	 * <p>
-	 * The cost: each idle actor keeps one parked virtual thread, with its stack,
-	 * and the wait has no time limit. Its thread ends only when the actor stops.
-	 */
-	default boolean keepMailboxThreadsAlive() {
 		return false;
 	}
 

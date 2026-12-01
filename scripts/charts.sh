@@ -18,11 +18,14 @@
 #   <bench>-cpu-measure.svg   the same runs: the cpu µs/req
 #   <bench>-migrations.svg    the same runs: the migrations
 #   <bench>-gcs.svg           the same runs: the GC pauses; user: case small
-#   user-cpu-depth0.svg       the same at depth 0: the cpu µs/req, user small and big
+#   user-cpu-depth0.svg       the same at depth 0: the cpu µs/req, user small
 #   measure.csv               the numbers of these charts
 #   user-walk-l3.svg     the walk cycles/req and the loads from another L3, from the summaries
 #   servlet-l3.svg       the loads from another L3
 #   walk-l3.csv          the numbers of these charts
+#   user-waits.svg       the carriers' waits for a CPU, the worst sample of each case: measures and ramps
+#   servlet-waits.svg    the same, servlet benchmark
+#   waits.csv            the numbers of these charts
 #   user-stackchunks.svg the live StackChunks of the c2c run of user small
 #   stackchunks.csv      the numbers of this chart
 #
@@ -46,25 +49,16 @@ P99_LIMIT=$(sed -n 's/^P99_LIMIT=//p' "$ROOT/scripts/lib/bench-common.sh")
 ((P99_LIMIT % 1000)) && LIMIT_TEXT="$P99_LIMIT µs" || LIMIT_TEXT="$((P99_LIMIT / 1000)) ms"
 
 # The lines of the charts by step: <jdk directory> <scheduler> <color 1-3> <solid|dashed>.
-# One color per scheduler, dashes for the first JDK. A line whose files are missing is left out.
+# One color per scheduler. A line whose files are missing is left out.
 SERIES='
-pr227 mpsc-affine-pinned 3 dashed
-pr227 mpsc               1 dashed
-pr227 jdk                2 dashed
-noaff mpsc               1 solid
-noaff jdk                2 solid
+mpsc-scheduler mpsc 1 solid
+mpsc-scheduler jdk  2 solid
 '
 # The groups of the bar charts: <jdk directory> <scheduler> <color 1-6>, top to bottom. The same
-# color per scheduler as the lines. This order keeps two neighbours apart for colour-blind readers.
+# color per scheduler as the lines.
 BAR_SERIES='
-pr227 mpsc-affine-pinned 3
-pr227 mpsc-affine        4
-pr227 mpsc-pinned        5
-pr227 jdk-pinned         6
-pr227 mpsc               1
-pr227 jdk                2
-noaff mpsc               1
-noaff jdk                2
+mpsc-scheduler mpsc 1
+mpsc-scheduler jdk  2
 '
 if [ "${1:-}" = --series ]; then
 	echo "$SERIES"
@@ -72,11 +66,13 @@ if [ "${1:-}" = --series ]; then
 fi
 
 # steps <console>: one row per step kept up with: rate, cpu µs/req, p99 µs. A step is a block of
-# the console from its line step. A block with a *** line was not kept up with.
+# the console from its line step. A block with a *** line was not kept up with. A block followed
+# by a retry line is left out: the step is its last try.
 steps() {
 	awk '
 		function flush() { if (rate != "" && !bad) print rate "," cpu "," p99; rate = ""; bad = 0 }
 		/^step / { flush(); rate = $2; gsub(/,/, "", rate) }
+		/^retry / { rate = ""; bad = 0 }
 		rate != "" && /^cpu / { cpu = $2 }
 		rate != "" && /^latency / { for (i = 2; i < NF; i++) if ($i == "p99") p99 = $(i + 1) }
 		rate != "" && /^\*\*\*/ { bad = 1 }
@@ -105,7 +101,7 @@ csv() {
 # maxima <console>: the max req/s of a ramp, and its max req/s with p99 < 1 ms, as the summaries
 # compute them. max: the line "ramp kept up with". With p99 < 1 ms: from the first step up, the
 # last step kept up with before the first step whose p99 is above $P99_LIMIT µs. 0: not even the
-# first step.
+# first step. A try followed by a retry line is left out.
 maxima() {
 	awk -v limit="$P99_LIMIT" '
 		function num(v) { gsub(/,/, "", v); return v ~ /^[0-9]+$/ ? v : 0 }
@@ -114,6 +110,7 @@ maxima() {
 			rate = ""; bad = 0; p99 = ""
 		}
 		/^step / { flush(); rate = num($2) }
+		/^retry / { rate = ""; bad = 0; p99 = "" }
 		rate != "" && /^latency / { for (i = 2; i < NF; i++) if ($i == "p99") p99 = $(i + 1) }
 		rate != "" && /^\*\*\*/ { bad = 1 }
 		/^ramp +kept up with/ { flush(); max = num($5) }
@@ -188,11 +185,10 @@ bars() {
 				printf "<text class=\"m\" x=\"%.1f\" y=\"%d\" font-size=\"11\" text-anchor=\"middle\">%s</text>\n", x(v), B + 16, (v == 0 ? "0" : k(v))
 			}
 			printf "<text class=\"t2\" x=\"%d\" y=\"%d\" font-size=\"12\" text-anchor=\"middle\">requests per second</text>\n", (L + R) / 2, B + 38
-			# The groups: the scheduler and its build, then a bar per ramp.
+			# The groups: the scheduler, then a bar per ramp.
 			for (i = 1; i <= n; i++) {
 				gy = T + (i - 1) * GH
 				printf "<text class=\"t\" x=\"%d\" y=\"%d\" font-size=\"12\">%s</text>\n", 12, gy + 12, sch[i]
-				printf "<text class=\"m\" x=\"%d\" y=\"%d\" font-size=\"11\">build %s</text>\n", 12, gy + 27, jdk[i]
 				for (j = 1; j <= nb[i]; j++) {
 					by = gy + (j - 1) * (BH + GAP)
 					printf "<text class=\"m\" x=\"%d\" y=\"%d\" font-size=\"10\" text-anchor=\"end\">%s</text>\n", L - 6, by + 11, run[i, j]
@@ -287,18 +283,17 @@ svg() {
 			for (i = 1; i <= n; i++) {
 				d = ""
 				for (j = 1; j <= np[i]; j++) d = d sprintf("%s%.1f,%.1f", (j == 1 ? "" : " "), x(px[i, j]), y(py[i, j]))
-				printf "<polyline class=\"l c%s%s\" points=\"%s\"><title>%s, build %s</title></polyline>\n", color[i], (style[i] == "dashed" ? " dashed" : ""), d, sch[i], jdk[i]
+				printf "<polyline class=\"l c%s%s\" points=\"%s\"><title>%s</title></polyline>\n", color[i], (style[i] == "dashed" ? " dashed" : ""), d, sch[i]
 			}
 			for (i = 1; i <= n; i++)
 				printf "<circle class=\"d%s ring\" cx=\"%.1f\" cy=\"%.1f\" r=\"4\"/>\n", color[i], x(px[i, np[i]]), y(py[i, np[i]])
-			# The legend: a line key, the scheduler, its JDK.
+			# The legend: a line key, the scheduler.
 			lx = R + 28
-			printf "<text class=\"t2\" x=\"%d\" y=\"%d\" font-size=\"12\" font-weight=\"600\">by scheduler and build</text>\n", lx, T + 4
+			printf "<text class=\"t2\" x=\"%d\" y=\"%d\" font-size=\"12\" font-weight=\"600\">by scheduler</text>\n", lx, T + 4
 			for (i = 1; i <= n; i++) {
 				ly = T + 30 + (i - 1) * 40
 				printf "<line class=\"l c%s%s\" x1=\"%d\" x2=\"%d\" y1=\"%d\" y2=\"%d\"/>\n", color[i], (style[i] == "dashed" ? " dashed" : ""), lx, lx + 28, ly - 4, ly - 4
 				printf "<text class=\"t\" x=\"%d\" y=\"%d\" font-size=\"12\">%s</text>\n", lx + 36, ly, sch[i]
-				printf "<text class=\"m\" x=\"%d\" y=\"%d\" font-size=\"11\">build %s</text>\n", lx + 36, ly + 15, jdk[i]
 			}
 			ly = T + 30 + n * 40
 			printf "<text class=\"m\" x=\"%d\" y=\"%d\" font-size=\"11\">A point: the mean of r1 and r2.</text>\n", lx, ly
@@ -310,7 +305,7 @@ svg() {
 
 # measurecsv: one row per measure, r1, r2 and so on while there is one, for each group
 # of BAR_SERIES and each case: jdk,scheduler,color,case,run,p99 us,cpu us/req,migrations %,GCs.
-# The cases: small, servlet, big at depth 256; small0, big0 at depth 0. A run that is not a
+# The cases: small, servlet, big at depth 256; small0 at depth 0. A run that is not a
 # measurement, as the summaries say it, has empty values. So has "migrations unknown". GCs: the
 # Pause lines of the GC log of the run, less the full GCs of the StackChunk counts, as in Controls.
 measurecsv() {
@@ -318,7 +313,7 @@ measurecsv() {
 	echo "jdk,scheduler,color,case,run,p99 us,cpu us/req,migrations %,GCs"
 	while read -r jdk sch color; do
 		[ -n "$jdk" ] || continue
-		for c in small servlet big small0 big0; do
+		for c in small servlet big small0; do
 			for ((r = 1; ; r++)); do
 				case $c in
 					servlet) file=$RESULTS/$jdk/servlet/runs/servlet-r$r-$sch ;;
@@ -340,12 +335,42 @@ measurecsv() {
 	done <<<"$BAR_SERIES"
 }
 
+# waitscsv: one row per group of BAR_SERIES and case: jdk,scheduler,color,case,run,worst %. The worst
+# sample of the runs of the case, r1 and r2: the highest share of a 100 ms interval a carrier spent waiting
+# for a CPU, from runs/*.schedstat.csv. The cases: small, big, servlet for the measures; small-ramp,
+# big-ramp, servlet-ramp for the ramps. A case with no file is left out.
+waitscsv() {
+	local jdk sch color c r file worst v any
+	echo "jdk,scheduler,color,case,run,worst %"
+	while read -r jdk sch color; do
+		[ -n "$jdk" ] || continue
+		for c in small big servlet small-ramp big-ramp servlet-ramp; do
+			worst= any=
+			for ((r = 1; ; r++)); do
+				case $c in
+					servlet) file=$RESULTS/$jdk/servlet/runs/servlet-r$r-$sch ;;
+					servlet-ramp) file=$RESULTS/$jdk/servlet/runs/servlet-r$r-ramp-$sch ;;
+					*-ramp) file=$RESULTS/$jdk/user/runs/${c%-ramp}-r$r-ramp-$sch-256 ;;
+					*) file=$RESULTS/$jdk/user/runs/$c-r$r-$sch-256 ;;
+				esac
+				[ -f "$file.out" ] || break
+				[ -f "$file.schedstat.csv" ] || continue
+				v=$(waits_of "$file.schedstat.csv" | awk '{ print $4 }')
+				any=$r
+				[ -n "$worst" ] && ((v <= worst)) || worst=$v
+			done
+			[ -z "$any" ] || echo "$jdk,$sch,$color,$c,r1-r$any,$worst"
+		done
+	done <<<"$BAR_SERIES"
+}
+
 # dots <csv> <column> <scale> <cases> <titles> <title> <subtitle> <axis> <note>: one dot per run, a
 # row per run of each group, one panel per case, on one shared axis. <cases>: the cases of the csv,
 # as "small servlet"; <titles>: theirs, as "user small|servlet". <scale>: log, with a line at 1 ms
 # and the value of each dot above it, or lin:<step>, from 0 with a gridline every <step>.
+# <limit>, optional: a dashed line at this value; a dot at or above it says "stacked".
 dots() {
-	awk -F, -v col="$2" -v scale="$3" -v cases="$4" -v titles="$5" -v title="$6" -v subtitle="$7" -v axis="$8" -v note="$9" '
+	awk -F, -v col="$2" -v scale="$3" -v cases="$4" -v titles="$5" -v title="$6" -v subtitle="$7" -v axis="$8" -v note="$9" -v lim="${10:-}" '
 		function lg(v) { return log(v) / log(10) }
 		function pos(v) { return log_ ? (lg(v) - y0) / (y1 - y0) : v / y1 }
 		function x(p, v) { return P[p] + pos(v) * PW }
@@ -373,6 +398,8 @@ dots() {
 			unit = col == 8 ? "%" : ""
 			if (log_) { y0 = int(lg(min)); y1 = int(lg(max) + 0.999999) }
 			else { step = substr(scale, 5) + 0; y0 = 0; y1 = int((max + step - 0.001) / step) * step }
+			# The axis always shows the limit line, with room above it.
+			if (lim != "" && !log_ && y1 < lim + step) y1 = int((lim + step + step - 0.001) / step) * step
 			BH = 14; GAP = 4; GROUP = 22
 			W = 900; L = 210; T = 128; PG = 30
 			np = split(cases, cs, " "); split(titles, ct, "|")
@@ -390,6 +417,7 @@ dots() {
 			print ".g { stroke: var(--grid); stroke-width: 1 } .g1 { stroke: var(--muted); stroke-width: 1 }"
 			print ".d1 { fill: var(--s1) } .d2 { fill: var(--s2) } .d3 { fill: var(--s3) } .d4 { fill: var(--s4) } .d5 { fill: var(--s5) } .d6 { fill: var(--s6) }"
 			print ".ring { stroke: var(--surface); stroke-width: 2 }"
+			print ".lim { stroke: var(--s2); stroke-width: 1.5; stroke-dasharray: 4 3 } .ko { fill: var(--s2) }"
 			print "</style>"
 			printf "<rect class=\"bg\" width=\"%d\" height=\"%d\"/>\n", W, H
 			printf "<text class=\"t\" x=\"12\" y=\"30\" font-size=\"16\" font-weight=\"600\">%s</text>\n", title
@@ -405,14 +433,15 @@ dots() {
 					if (e > y0 && e < y1)
 						printf "<text class=\"m\" x=\"%.1f\" y=\"%d\" font-size=\"10\" text-anchor=\"middle\">%s</text>\n", x(p, vv), B + 16, (log_ ? (vv >= 1000 ? (vv / 1000) " ms" : vv " µs") : vv unit)
 				}
+				if (lim != "")
+					printf "<line class=\"lim\" x1=\"%.1f\" x2=\"%.1f\" y1=\"%d\" y2=\"%d\"/>\n", x(p, lim), x(p, lim), T - 6, B
 			}
 			printf "<text class=\"t2\" x=\"%d\" y=\"%d\" font-size=\"12\" text-anchor=\"middle\">%s</text>\n", L + (np * PW + (np - 1) * PG) / 2, B + 38, axis
-			# The groups: the scheduler and its build, then a dot per case.
+			# The groups: the scheduler, then a dot per case.
 			for (i = 1; i <= n; i++) {
 				gy = T + (i - 1) * GH
 				cy = gy + 9
 				printf "<text class=\"t\" x=\"12\" y=\"%d\" font-size=\"12\">%s</text>\n", gy + 12, sch[i]
-				printf "<text class=\"m\" x=\"12\" y=\"%d\" font-size=\"11\">build %s</text>\n", gy + 27, jdk[i]
 				for (p = 1; p <= np; p++) {
 					k = i SUBSEP cs[p]
 					if (!(k in runs)) continue
@@ -428,6 +457,9 @@ dots() {
 					t = (log_ && val >= 1000 ? lab(val) : "") (part != "" ? " " part : "")
 					if (t != "")
 						printf "<text class=\"t2\" x=\"%.1f\" y=\"%.1f\" font-size=\"10\">%s</text>\n", cx + 9, cy + 4, t
+					# Left of the dot, which is past the limit line: the word "stacked".
+					if (lim != "" && val >= lim)
+						printf "<text class=\"ko\" x=\"%.1f\" y=\"%.1f\" font-size=\"10\" font-weight=\"600\" text-anchor=\"end\">stacked</text>\n", cx - 9, cy + 4
 				}
 			}
 			print "</svg>"
@@ -510,7 +542,6 @@ panels() {
 			for (i = 1; i <= n; i++) {
 				gy = T + (i - 1) * GH
 				printf "<text class=\"t\" x=\"12\" y=\"%d\" font-size=\"12\">%s</text>\n", gy + 6, sch[i]
-				printf "<text class=\"m\" x=\"12\" y=\"%d\" font-size=\"11\">build %s</text>\n", gy + 20, jdk[i]
 				for (p = 1; p <= np; p++) {
 					if (!((i, pn[p]) in v)) continue
 					val = v[i, pn[p]]; w = top[pn[p]] > 0 ? val / top[pn[p]] * (PW - 50) : 0
@@ -534,8 +565,8 @@ maxcsv servlet >"$OUT/servlet-max.csv"
 maxcsv servlet-skewed >"$OUT/servlet-skewed-max.csv"
 bars "$OUT/user-max.csv" small "User benchmark: max rate" "case small, depth 256" >"$OUT/user-small-max.svg"
 bars "$OUT/user-max.csv" big "User benchmark: max rate" "case big, depth 256" >"$OUT/user-big-max.svg"
-bars "$OUT/servlet-max.csv" servlet "Servlet benchmark: max rate" "10 containers, one per carrier" >"$OUT/servlet-max.svg"
-bars "$OUT/servlet-skewed-max.csv" servlet "Servlet benchmark, skewed load: max rate" "20 containers; the 2 that start on carrier 0 get half the requests" >"$OUT/servlet-skewed-max.svg"
+bars "$OUT/servlet-max.csv" servlet "Servlet benchmark: max rate" "one container per carrier" >"$OUT/servlet-max.svg"
+bars "$OUT/servlet-skewed-max.csv" servlet "Servlet benchmark, skewed load: max rate" "20 containers; the 2 placed on carrier 0 get half the requests" >"$OUT/servlet-skewed-max.svg"
 echo "wrote $OUT: user-p99.svg user-cpu.svg servlet-p99.svg servlet-cpu.svg user.csv servlet.csv"
 echo "wrote $OUT: user-small-max.svg user-big-max.svg servlet-max.svg servlet-skewed-max.svg user-max.csv servlet-max.csv servlet-skewed-max.csv"
 measurecsv >"$OUT/measure.csv"
@@ -553,7 +584,7 @@ done <<'SETS'
 user;small big;user small|user big;User
 servlet;servlet;servlet;Servlet
 SETS
-dots "$OUT/measure.csv" 7 lin:10 "small0 big0" "user small, depth 0|user big, depth 0" "User benchmark: CPU per request with no work per actor" \
+dots "$OUT/measure.csv" 7 lin:10 small0 "user small, depth 0" "User benchmark: CPU per request with no work per actor" \
 	"depth 0: the actor does not walk its objects; at 150k" "cpu µs per request" \
 	"One dot per scheduler: the mean of its runs. $KEPT" >"$OUT/user-cpu-depth0.svg"
 dots "$OUT/measure.csv" 9 lin:5 small "user small" "User benchmark: GCs at 150k" \
@@ -563,6 +594,15 @@ dots "$OUT/measure.csv" 9 lin:5 servlet servlet "Servlet benchmark: GCs at 150k"
 	"the GC pauses of each run" "GC pauses per run" \
 	"One dot per scheduler: the mean of its runs. $KEPT" >"$OUT/servlet-gcs.svg"
 echo "wrote $OUT: <bench>-p99-measure.svg <bench>-cpu-measure.svg <bench>-migrations.svg user-cpu-depth0.svg <bench>-gcs.svg measure.csv"
+waitscsv >"$OUT/waits.csv"
+WAITS_NOTE="One dot per scheduler: the worst sample of its runs, r1 and r2. A carrier that shares its CPU waits about half of the time. Dashed line: ${WAIT_LIMIT}%, a dot past it is stacked."
+dots "$OUT/waits.csv" 6 lin:10 "small big small-ramp big-ramp" "user small, 150k|user big, 150k|user small, ramp|user big, ramp" \
+	"User benchmark: carrier waits" "the highest share of 100 ms that a carrier spent waiting for a CPU, ready to run" \
+	"% of a 100 ms sample" "$WAITS_NOTE" "$WAIT_LIMIT" >"$OUT/user-waits.svg"
+dots "$OUT/waits.csv" 6 lin:10 "servlet servlet-ramp" "servlet, 150k|servlet, ramp" \
+	"Servlet benchmark: carrier waits" "the highest share of 100 ms that a carrier spent waiting for a CPU, ready to run" \
+	"% of a 100 ms sample" "$WAITS_NOTE" "$WAIT_LIMIT" >"$OUT/servlet-waits.svg"
+echo "wrote $OUT: user-waits.svg servlet-waits.svg waits.csv"
 walkcsv >"$OUT/walk-l3.csv"
 panels "$OUT/walk-l3.csv" "walk-small walk-big l3-small" "walk cycles/req|walk cycles/req|other L3" \
 	"user small|user big|user small" "User benchmark: walk cycles and loads from another L3" \

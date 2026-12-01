@@ -23,13 +23,12 @@ import io.github.pderop.looma.Carriers;
 
 /**
  * Asks a single actor a few questions: they are handled one at a time, in
- * order, always on that actor's home carrier — as is its child. The virtual
- * threads it offloads its blocking work to start there too, and the other, idle
- * carrier may steal them (see the {@code mpsc-carrier-N} suffix printed by
- * {@link MyActor} and {@link AuditLogActor}).
+ * order. The JDK decides which carrier runs each thread (see the
+ * {@code mpsc-carrier-N} suffix printed by {@link MyActor} and
+ * {@link AuditLogActor}).
  *
  * <p>
- * Asks for two carriers of the JDK's MPSC scheduler, with affinity, through
+ * Asks for two carriers of the JDK's MPSC scheduler through
  * {@link ActorSystem.Builder#carriers}, so it needs no scheduler flag. The
  * command line is in {@code docs/api.md}. On a JDK without the MPSC scheduler,
  * {@code build()} says so.
@@ -37,7 +36,7 @@ import io.github.pderop.looma.Carriers;
 public class Main {
 
 	public static void main(String[] args) throws InterruptedException {
-		ActorSystem actorSystem = ActorSystem.builder().carriers(Carriers.mpsc(2).affine(true)).build();
+		ActorSystem actorSystem = ActorSystem.builder().carriers(Carriers.mpsc(2)).build();
 
 		ActorRef hello = actorSystem.spawn("hello", MyActor::new);
 

@@ -72,7 +72,7 @@ final class ActorRuntime {
 	 * The seam to whoever owns the dispatcher array: {@link #dispatcherFor}
 	 * resolves every {@link Placement} to a carrier id first — round-robin over
 	 * whatever the underlying {@code ActorScheduler} exposes as its carriers (a
-	 * single shared one for the JDK builtin scheduler, several for a carrier-affine
+	 * single shared one for the JDK builtin scheduler, several for the MPSC
 	 * scheduler), a specific carrier id, or the parent's own carrier id for
 	 * {@link Placement#inherit()} — and only then asks this seam to turn that id
 	 * into an actual {@link ActorDispatcher}. {@link Placement#inherit()} inherits
@@ -123,13 +123,6 @@ final class ActorRuntime {
 	private final Runnable afterTermination;
 
 	/**
-	 * Whether the mailbox thread of an actor waits for the next message instead of
-	 * ending, read once from the scheduler. A spawn reads it to choose the kind of
-	 * cell, so no message ever does.
-	 */
-	private final boolean keepMailboxThreadsAlive;
-
-	/**
 	 * @param dispatchers
 	 *            the seam to whoever owns the dispatcher array, used to resolve
 	 *            every {@link Placement} into an {@link ActorDispatcher}
@@ -139,24 +132,11 @@ final class ActorRuntime {
 	 *            invoked exactly once, after {@link #beginShutdown()} has been
 	 *            called and every actor and every in-flight unit of work has
 	 *            finished
-	 * @param keepMailboxThreadsAlive
-	 *            whether a mailbox thread waits for the next message instead of
-	 *            ending: {@code ActorScheduler.keepMailboxThreadsAlive()}
 	 */
-	public ActorRuntime(DispatcherSource dispatchers, MpscQueueFactory mpscQueueFactory, Runnable afterTermination,
-			boolean keepMailboxThreadsAlive) {
+	public ActorRuntime(DispatcherSource dispatchers, MpscQueueFactory mpscQueueFactory, Runnable afterTermination) {
 		this.dispatchers = dispatchers;
 		this.mpscQueueFactory = mpscQueueFactory;
 		this.afterTermination = afterTermination;
-		this.keepMailboxThreadsAlive = keepMailboxThreadsAlive;
-	}
-
-	/**
-	 * Returns whether the mailbox thread of an actor waits for the next message
-	 * instead of ending. Read at spawn only.
-	 */
-	boolean keepMailboxThreadsAlive() {
-		return keepMailboxThreadsAlive;
 	}
 
 	/**
@@ -387,9 +367,9 @@ final class ActorRuntime {
 	 *
 	 * <p>
 	 * No ownership check: a reference from another {@code ActorSystem} answers,
-	 * rather than throwing, since carrier ids are process-global under a
-	 * carrier-affine scheduler and every scheduler answers {@code 0} under the JDK
-	 * builtin. This lets a caller compute
+	 * rather than throwing, since carrier ids are process-global under the MPSC
+	 * scheduler and every scheduler answers {@code 0} under the JDK builtin. This
+	 * lets a caller compute
 	 * {@code Placement.carrier(otherSystem.homeCarrierIdOf(ref))} to legitimately
 	 * co-locate a new actor with one hosted by a different system.
 	 */
@@ -432,8 +412,8 @@ final class ActorRuntime {
 	 * Spawns a root actor: resolves {@code options}' placement (defaulting to
 	 * {@link Placement#roundRobin()}) through
 	 * {@link #dispatcherFor(Placement, ActorCell)}, registers it, adds it to
-	 * {@link #roots()}, and starts its first mailbox thread ({@code preStart} is
-	 * the first envelope). {@code DefaultActorSystem}'s {@code spawn} methods are
+	 * {@link #roots()}, and starts its mailbox thread ({@code preStart} is the
+	 * first envelope). {@code DefaultActorSystem}'s {@code spawn} methods are
 	 * exactly this one call, and never implement any of it a second time.
 	 *
 	 * <p>
@@ -657,7 +637,7 @@ final class ActorRuntime {
 	 * {@code raw.newThread(...)} — the exact same factory the caller would
 	 * otherwise have used directly. It never constructs a {@link Thread} itself and
 	 * never substitutes a different factory, so whatever binding {@code raw} gives
-	 * a thread (carrier affinity, in particular) is entirely preserved.
+	 * a thread (its carrier, in particular) is entirely preserved.
 	 * </ul>
 	 */
 	public ThreadFactory countedThreadFactory(ThreadFactory raw) {

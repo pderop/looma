@@ -61,6 +61,7 @@ import io.github.pderop.looma.ActorRef;
 import io.github.pderop.looma.ActorSystem;
 import io.github.pderop.looma.Message;
 import io.github.pderop.looma.examples.utils.ClientAffinity;
+import io.github.pderop.looma.examples.utils.JitWatch;
 
 import static io.github.pderop.looma.Placement.carrier;
 import static io.github.pderop.looma.SpawnOptions.placedOn;
@@ -100,8 +101,9 @@ import static io.github.pderop.looma.SpawnOptions.placedOn;
  *
  * <p>
  * Each iteration prints one {@code STEP} line, with the time spent waiting for
- * a connection. It also prints one {@code TIMELINE} line per 100 ms: per pool,
- * the requests waiting, the requests answered and the free connections.
+ * a connection and the compile time of the JIT ({@code jit_ms}). It also prints
+ * one {@code TIMELINE} line per 100 ms: per pool, the requests waiting, the
+ * requests answered and the free connections.
  *
  * <p>
  * Run it with {@code scripts/jmh-pool.sh}.
@@ -185,6 +187,9 @@ public class PoolBench {
 
 		private double startUptime;
 
+		/** The compile time of the JIT at the start of the iteration, in ms. */
+		private long startJit;
+
 		private long startNanos;
 
 		private long startCpu;
@@ -252,6 +257,7 @@ public class PoolBench {
 			timeline.clear();
 			answeredAtStart = answeredPerGroup();
 			startUptime = ManagementFactory.getRuntimeMXBean().getUptime() / 1e3;
+			startJit = JitWatch.compiledMillis();
 			startCpu = processCpu();
 			startClientCpu = clientCpu();
 			startNanos = System.nanoTime();
@@ -310,13 +316,13 @@ public class PoolBench {
 					"%nSTEP %s rate=%d phase=%s start_s=%.3f end_s=%.3f sent=%d dropped=%d answered=%d failed=%d"
 							+ " in_flight=%d achieved=%.0f server_us_per_req=%.2f server_cores=%.2f p50_us=%.1f"
 							+ " p90_us=%.1f p99_us=%.1f p999_us=%.1f max_us=%.1f lag_p99_us=%.1f take_p50_us=%.1f"
-							+ " take_p99_us=%.1f take_p999_us=%.1f take_max_us=%.1f group_requests=%s kept_up=%s%n",
+							+ " take_p99_us=%.1f take_p999_us=%.1f take_max_us=%.1f group_requests=%s jit_ms=%d kept_up=%s%n",
 					names, iterationRate, phase, startUptime, endUptime, sent, dropped, latencies.getTotalCount(),
 					failed, inFlight, requests / seconds, serverCpu / 1e3 / Math.max(1, requests),
 					serverCpu / (double) elapsed, micros(latencies, 50), micros(latencies, 90), micros(latencies, 99),
 					micros(latencies, 99.9), latencies.getMaxValue() / 1e3, micros(lags, 99), micros(takes, 50),
 					micros(takes, 99), micros(takes, 99.9), takes.getMaxValue() / 1e3, groupRequests,
-					keptUp ? "yes" : "no");
+					JitWatch.compiledSince(startJit), keptUp ? "yes" : "no");
 			// A ramp ends at the first step not kept up with. JMH cannot end a fork
 			// early, so this JVM stops here. The STEP line is already printed.
 			if (rampStep > 0 && phase.equals("measure") && !keptUp) {

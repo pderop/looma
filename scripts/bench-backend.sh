@@ -29,9 +29,9 @@ Default duration: one step of 20 s.
 
   --backend <name>       user (GET /user) or servlet (GET /data?bytes=N). Default: user.
   --bytes <n>            The body size asked of the servlet backend. Default: 256.
-  --cpus-backend <list>  Default: 8,9,14,15,24,25,30,31.
+  --cpus-backend <list>  Default: 13,14,15,29,30,31.
   --reactors <n>         The backend's reactor threads. Default: one per backend CPU.
-  --cpus-client <list>   h2load: one thread per CPU. Default: 0-7,10-13.
+  --cpus-client <list>   h2load: one thread per CPU. Default: 2-12 (the server is not running then).
   --rates <list>         The steps: requests per second in all, comma-separated. Each one a
                          multiple of --connections.
   --connections <list>   h2load connections in all. Without --rates, a list makes one step per
@@ -55,9 +55,9 @@ cd "$ROOT"
 
 BACKEND=user
 BYTES=256
-BACKEND_LIST=8,9,14,15,24,25,30,31
+BACKEND_LIST=13,14,15,29,30,31
 REACTORS=
-CLIENT_LIST=0-7,10-13
+CLIENT_LIST=2-12
 RATES=
 CONNECTIONS=80
 PIPELINE=1
